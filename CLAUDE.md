@@ -4,7 +4,9 @@
 
 ## 지금 상태 (2026-12-13)
 
-- 디자인 시안 완료. 프로젝트 뼈대와 시안의 부품 네 개(김 서린 창문, 3D 장면, 오르골, 눈)를 모두 옮겼다. 실제 화면·API·DB 스키마는 아직 없다.
+- 디자인 시안 완료. 프로젝트 뼈대, 시안의 부품 네 개(김 서린 창문, 3D 장면, 오르골, 눈), 화면 12개를 모두 옮겼다. API·DB 스키마는 아직 없다.
+- 화면은 서버 없이 돈다. 편지·추리 상태는 `frontend/src/data/demoStore.ts`가 브라우저 localStorage에 임시로 저장하고, 시안의 예시 편지 3통이 편지함에 항상 들어 있다. 로그인·열람 차단·정답 판정은 아직 진짜가 아니다.
+- 화면 주소(임시): `/` → `/login` → `/created`, `/to/:닉네임`(쓰기, 개발 서버에서 `?filled`를 붙이면 채워진 상태) → `/sent/:id`, `/location` → `/loading` → `/flight` → `/arrived`, `/inbox` → `/letters/:id` → `/letters/:id/guess`.
 - 개발 서버에서 `/dev/fog`(창문 쓰기·재생·썸네일), `/dev/scenes`(3D 장면 8종), `/dev/music`(오르골)으로 부품을 확인할 수 있다 (배포 빌드에는 빠진다).
 - 배달 시각이 12월 25일 0시(KST)로 고정이라 일정이 빠듯하다. 오픈 목표일은 미정.
 - 배포 환경·도메인은 나중에 정하기로 했다. 지금은 로컬 개발 환경만 있다.
@@ -52,8 +54,9 @@
 
 ## 그대로 옮겨 쓸 수 있는 시안 코드
 
-`design/source/`의 부품 네 개는 모두 React로 옮겼다. 남은 것은 화면 18개의 레이아웃이다.
+`design/source/`의 부품 네 개와 화면을 모두 React로 옮겼다.
 
+- 화면 → `frontend/src/screens/` (화면마다 파일 하나. `Screen.tsx`가 390×844 틀·눈·좁은 기기 축소, `ui.tsx`·`icons.ts`가 공통 부품·아이콘, `screens.css`가 공통 스타일). 시안의 상태 변형(WriteFilled, ReadPlaying·ReadDone·ReadRefog, GuessCorrect·GuessFail)은 같은 화면의 상태라 따로 없다. 정해지지 않아 임시로 둔 곳은 각 파일 머리의 ⚠ 주석에 적어 두었다.
 - `FogWindow.dc.html` — 옮김 → `frontend/src/components/fog/` (`FogWindow.tsx`가 React 부품, `FogEngine.ts`가 캔버스 로직, `strokes.ts`가 획 데이터 형식)
 - `Scene3D.dc.html` — 8종 전부 옮김 → `frontend/src/components/scene3d/` (`Scene3D.tsx`가 React 부품, `scenes.ts`·`globe.ts`·`villageScene.ts`가 장면, `models.ts`가 산타·순록·썰매, `kit.ts`가 조립 도구). 지구본의 집 위치는 `homeLat`·`homeLon` props로 받는다.
 - `Music.dc.html` — 옮김 → `frontend/src/components/music/` (`MusicPicker.tsx`가 곡 고르기·건반, `MusicBar.tsx`가 읽기 화면 재생 바, `musicBox.ts`가 소리, `songs.ts`가 곡 데이터). 선택은 `MusicChoice`(`song`, `melody`)로 주고받는다.

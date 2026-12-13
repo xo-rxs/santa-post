@@ -1,0 +1,116 @@
+// 11 내 편지함. 시안 design/source/Inbox.dc.html
+//
+// ⚠ 12월 25일 0시 전에는 편지를 열 수 없어야 하는데(서버가 맡을 일), 지금은 언제든 열린다.
+//   25일 전의 편지함 모습은 시안에 없다.
+
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import FogWindow from '../components/fog/FogWindow'
+import { musicLabel, senderLabel, getOwner, listLetters, type StoredLetter } from '../data/demoStore'
+import Screen from './Screen'
+import { ICON } from './icons'
+import { Icon, TopBar } from './ui'
+
+const COUNT_WORDS = ['', '한', '두', '세']
+
+function badge(l: StoredLetter) {
+  const g = l.guess
+  if (g.status === 'revealed')
+    return {
+      label: '정체 공개',
+      style: { background: '#F5C451', color: '#081226' },
+      icon: <Icon size={14} sw={2.8} d={ICON.check} />,
+      note: g.tries === 1 ? '한 번에 맞힘' : `${COUNT_WORDS[g.tries] ?? g.tries} 번 만에 맞힘`,
+      to: `/letters/${l.id}/guess`,
+    }
+  if (g.status === 'secret')
+    return {
+      label: '영원히 비밀',
+      style: { background: 'rgba(246,242,234,0.08)', border: '1px solid rgba(246,242,234,0.4)', color: 'rgba(246,242,234,0.88)' },
+      icon: (
+        <Icon size={14} sw={2.4} d="M8 11V7a4 4 0 0 1 8 0v4">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+        </Icon>
+      ),
+      note: '기회 소진',
+      to: `/letters/${l.id}/guess`,
+    }
+  return {
+    label: '추리 중',
+    style: { background: 'rgba(245,196,81,0.14)', border: '1px solid rgba(245,196,81,0.55)', color: '#F5C451' },
+    icon: (
+      <Icon size={14} sw={2.4} d="m20 20-4-4">
+        <circle cx="11" cy="11" r="7" />
+      </Icon>
+    ),
+    note: `남은 기회 ${g.lives}번`,
+    to: `/letters/${l.id}`,
+  }
+}
+
+export default function Inbox() {
+  const [letters] = useState(listLetters)
+  const owner = getOwner()
+
+  return (
+    <Screen snow={45}>
+      <TopBar
+        title="산타 우편"
+        right={
+          <Link to="/created" aria-label="내 편지함 링크 공유" className="icon-btn" style={{ right: 8 }}>
+            <Icon d={ICON.share} />
+          </Link>
+        }
+      />
+
+      <div className="rel col" style={{ padding: '8px 24px 24px', gap: 18 }}>
+        <div className="col" style={{ gap: 4 }}>
+          <h1 style={{ fontSize: 26, lineHeight: 1.3 }}>{owner}님의 편지함</h1>
+          <p className="sub">
+            크리스마스 자정에 편지 <span className="jua gold">{letters.length}통</span>이 도착했어요
+          </p>
+        </div>
+
+        <ul className="col" style={{ margin: 0, padding: 0, listStyle: 'none', gap: 12 }}>
+          {letters.map((l) => {
+            const b = badge(l)
+            return (
+              <li key={l.id}>
+                <Link to={b.to} className="card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14, color: '#F6F2EA' }}>
+                  <div style={{ flex: 'none' }}>
+                    <FogWindow mode="thumb" stage="fog" width={84} height={106} />
+                  </div>
+                  <span className="col" style={{ flex: 1, minWidth: 0, gap: 8 }}>
+                    <span className="jua" style={{ alignSelf: 'flex-start', height: 28, padding: '0 10px', borderRadius: 14, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, ...b.style }}>
+                      {b.icon}
+                      {b.label}
+                    </span>
+                    <span className="jua" style={{ fontSize: 18, lineHeight: 1.3 }}>
+                      {senderLabel(l)}
+                    </span>
+                    <span style={{ fontSize: 14, lineHeight: 1.4, color: 'rgba(246,242,234,0.8)' }}>
+                      {musicLabel(l)} · {b.note}
+                    </span>
+                  </span>
+                  <Icon size={20} color="rgba(246,242,234,0.7)" d={ICON.next} />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="notice" style={{ padding: 16, gap: 12 }}>
+          <div className="col" style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <span className="jua gold" style={{ fontSize: 16 }}>
+              편지를 더 받고 싶다면
+            </span>
+            <span className="small">내 편지함 링크를 친구에게 보내요</span>
+          </div>
+          <Link to="/created" className="btn btn-secondary" style={{ flex: 'none', width: 'auto', height: 44, padding: '0 16px', borderRadius: 14, fontSize: 15 }}>
+            링크 공유
+          </Link>
+        </div>
+      </div>
+    </Screen>
+  )
+}
