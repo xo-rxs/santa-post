@@ -1,12 +1,13 @@
 // 01-1 카카오 로그인. 시안 design/source/Login.dc.html
 //
 // 서버에 카카오 키가 있으면 카카오 로그인으로 보내고, 없는 로컬 개발 서버에서는 개발용 로그인을 쓴다.
-// ⚠ 노란 버튼은 자리 표시다. 출시 전에 카카오가 배포하는 공식 로그인 버튼 이미지로 바꿔야 한다.
+// 로그인 버튼은 카카오가 배포하는 공식 이미지다 (src/assets/kakao). 비율·색·문구를 바꾸지 않는다.
 // ⚠ 안내 문구는 임시다 (docs/03-open-questions.md 15번). 실패 문구는 시안에 없어 임시로 넣었다.
 
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, api } from '../api/client'
+import kakaoLoginImage from '../assets/kakao/kakao_login_kr_large.svg'
 import Scene3D from '../components/scene3d/Scene3D'
 import Screen from './Screen'
 import { pendingNickname } from './pendingNickname'
@@ -68,8 +69,8 @@ export default function Login() {
               {nickname}님의 편지함
             </span>
           </div>
-          <button type="button" className="kakao-placeholder" onClick={login} disabled={busy}>
-            카카오 로그인
+          <button type="button" className="kakao-login" onClick={login} disabled={busy}>
+            <img src={kakaoLoginImage} alt="카카오 로그인" width={336} height={46} />
           </button>
           {error && (
             <p role="alert" className="form-error">
