@@ -1,0 +1,249 @@
+.music {
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+.music-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.music-songs {
+  margin: 0 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.music-song {
+  height: 104px;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(246, 242, 234, 0.16);
+  background: rgba(19, 48, 107, 0.45);
+  color: var(--text);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  font-family: var(--font-title);
+}
+
+.music-song[aria-checked='true'],
+.music-custom.is-on {
+  border: 1.5px solid var(--gold);
+  background: rgba(245, 196, 81, 0.13);
+}
+
+.music-song-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.music-song-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(245, 196, 81, 0.16);
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.music-song-mark {
+  color: rgba(246, 242, 234, 0.55);
+}
+
+.music-song[aria-checked='true'] .music-song-mark {
+  color: var(--gold);
+}
+
+.music-song-title {
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+/* 재생 표시 막대 */
+.music-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.music-bars > span {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--gold);
+  transition: height 0.18s;
+}
+
+/* 직접 멜로디 만들기 */
+.music-custom {
+  box-sizing: border-box;
+  padding: 16px 0 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(246, 242, 234, 0.16);
+  background: rgba(19, 48, 107, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.music-custom-head {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.music-custom-title {
+  font-family: var(--font-title);
+  font-size: 17px;
+}
+
+.music-custom-sub {
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(246, 242, 234, 0.8);
+}
+
+.music-keys {
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+}
+
+.music-key {
+  width: 44px;
+  height: 76px;
+  box-sizing: border-box;
+  padding: 0 0 8px;
+  border: none;
+  border-radius: 6px 6px 12px 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-title);
+  font-size: 15px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: inset 0 -5px 0 rgba(8, 18, 38, 0.16);
+  transition: background 0.15s;
+}
+
+.music-key.is-hit {
+  background: var(--gold);
+}
+
+.music-notes {
+  margin: 0 16px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(8, 18, 38, 0.55);
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 0 6px;
+}
+
+.music-slot {
+  position: relative;
+  border-left: 1px solid rgba(246, 242, 234, 0.07);
+}
+
+.music-slot > span {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: rgba(246, 242, 234, 0.14);
+}
+
+.music-slot.is-filled > span {
+  background: var(--gold);
+}
+
+.music-custom-actions {
+  padding: 0 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.music-action {
+  flex: 1;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(246, 242, 234, 0.06);
+  border: 1.5px solid rgba(246, 242, 234, 0.55);
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.music-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 읽기 화면 하단 재생 바 */
+.music-bar {
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 16px 0 10px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: var(--card-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.music-bar-toggle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: rgba(245, 196, 81, 0.14);
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.music-bar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.music-bar-title {
+  font-family: var(--font-title);
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-bar-sub {
+  font-size: 13px;
+  color: rgba(246, 242, 234, 0.78);
+}
