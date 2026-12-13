@@ -4,8 +4,8 @@
 
 ## 지금 상태 (2026-12-13)
 
-- 디자인 시안 완료. 프로젝트 뼈대와 김 서린 창문 부품까지 만들었다. 실제 화면·API·DB 스키마는 아직 없다.
-- 개발 서버에서 `/dev/fog`를 열면 창문의 쓰기·재생·썸네일을 확인할 수 있다 (배포 빌드에는 빠진다).
+- 디자인 시안 완료. 프로젝트 뼈대와 김 서린 창문·3D 장면·눈 부품까지 만들었다. 실제 화면·API·DB 스키마는 아직 없다.
+- 개발 서버에서 `/dev/fog`(창문 쓰기·재생·썸네일)와 `/dev/scenes`(3D 장면 8종)로 부품을 확인할 수 있다 (배포 빌드에는 빠진다).
 - 배달 시각이 12월 25일 0시(KST)로 고정이라 일정이 빠듯하다. 오픈 목표일은 미정.
 - 배포 환경·도메인은 나중에 정하기로 했다. 지금은 로컬 개발 환경만 있다.
 
@@ -55,6 +55,6 @@
 `design/source/`의 부품 네 개는 동작하는 코드다. 새로 짜기보다 옮기는 편이 빠르다.
 
 - `FogWindow.dc.html` — 옮김 → `frontend/src/components/fog/` (`FogWindow.tsx`가 React 부품, `FogEngine.ts`가 캔버스 로직, `strokes.ts`가 획 데이터 형식)
-- `Scene3D.dc.html` — 3D 장면 8종 (three r149). `village`·`window`만 옮김 → `frontend/src/components/scene3d/`. 나머지 장면은 `kit.ts`의 도구로 이어서 옮긴다.
+- `Scene3D.dc.html` — 8종 전부 옮김 → `frontend/src/components/scene3d/` (`Scene3D.tsx`가 React 부품, `scenes.ts`·`globe.ts`·`villageScene.ts`가 장면, `models.ts`가 산타·순록·썰매, `kit.ts`가 조립 도구). 지구본의 집 위치는 `homeLat`·`homeLon` props로 받는다.
 - `Music.dc.html` — 오르골 소리와 곡 데이터, 8음 건반 (아직 안 옮김)
 - `Snow.dc.html` — 옮김 → `frontend/src/components/Snow.tsx`

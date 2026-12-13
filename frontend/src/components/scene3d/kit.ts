@@ -268,7 +268,19 @@ export function createKit() {
     return l
   }
 
-  return { PI, M, GOLD, LIT, G, V, put, group, limb, ring, tube, prism, halo, lights, house, pine, lamp }
+  return { PI, UP, M, GOLD, LIT, G, V, put, group, limb, ring, tube, prism, halo, lights, house, pine, lamp }
+}
+
+/** 중심 c, 반폭·반높이 half인 영역이 화면에 꽉 차도록 dir 방향에서 카메라를 맞춘다. */
+export function fitCamera(cam: T.PerspectiveCamera, c: Vec3, half: [number, number], dir: Vec3, fov: number) {
+  cam.fov = fov
+  const tv = Math.tan((fov * Math.PI) / 360)
+  const dv = new T.Vector3(dir[0], dir[1], dir[2])
+    .normalize()
+    .multiplyScalar(1.1 * Math.max(half[1] / tv, half[0] / (tv * cam.aspect)))
+  cam.position.set(c[0] + dv.x, c[1] + dv.y, c[2] + dv.z)
+  cam.lookAt(c[0], c[1], c[2])
+  cam.updateProjectionMatrix()
 }
 
 /** 시안과 같은 설정의 렌더러 (r149 색공간, 부드러운 그림자, 투명 배경). */
