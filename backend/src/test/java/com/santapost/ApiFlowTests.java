@@ -1,0 +1,327 @@
+package com.santapost;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import com.jayway.jsonpath.JsonPath;
+import com.santapost.auth.KakaoClient;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.util.UriComponentsBuilder;
+
+/** 편지함 만들기 → 편지 보내기 → 배달 전 차단 → 배달 뒤 읽기·추리까지 API 흐름. */
+@Import({ TestcontainersConfiguration.class, ApiFlowTests.MovableClockConfig.class })
+@SpringBootTest(properties = { "santapost.dev-login=true", "santapost.delivery-at=2026-12-25T00:00:00+09:00",
+		"santapost.kakao.client-id=test-key",
+		"santapost.kakao.redirect-uri=http://localhost:5173/api/auth/kakao/callback" })
+@AutoConfigureMockMvc
+class ApiFlowTests {
+
+	static final Instant BEFORE = Instant.parse("2026-12-13T03:00:00Z");
+	/** 12월 25일 0시 1분 (KST) */
+	static final Instant AFTER = Instant.parse("2026-12-24T15:01:00Z");
+
+	static class MovableClock extends Clock {
+
+		volatile Instant now = BEFORE;
+
+		@Override
+		public ZoneId getZone() {
+			return ZoneOffset.UTC;
+		}
+
+		@Override
+		public Clock withZone(ZoneId zone) {
+			return this;
+		}
+
+		@Override
+		public Instant instant() {
+			return now;
+		}
+	}
+
+	@TestConfiguration(proxyBeanMethods = false)
+	static class MovableClockConfig {
+
+		@Bean
+		@Primary
+		MovableClock movableClock() {
+			return new MovableClock();
+		}
+	}
+
+	static final AtomicInteger ACCOUNTS = new AtomicInteger(100);
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	MovableClock clock;
+
+	@MockitoBean
+	KakaoClient kakao;
+
+	@BeforeEach
+	void reset() {
+		clock.now = BEFORE;
+	}
+
+	record Owner(MockHttpSession session, String code) {
+	}
+
+	Owner devLogin(String nickname) throws Exception {
+		MockHttpSession session = new MockHttpSession();
+		MvcResult r = mvc
+			.perform(post("/api/auth/dev-login").session(session)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nickname\":\"%s\",\"account\":%d}".formatted(nickname, ACCOUNTS.incrementAndGet())))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.loggedIn").value(true))
+			.andExpect(jsonPath("$.mailbox.nickname").value(nickname))
+			.andReturn();
+		return new Owner(session, JsonPath.read(r.getResponse().getContentAsString(), "$.mailbox.code"));
+	}
+
+	static String letter(boolean anonymous, String senderName) {
+		return """
+				{"anonymous": %s, "senderName": %s,
+				 "hints": ["같은 반", "안경 씀", ""],
+				 "music": {"song": "custom", "melody": [72, 76, 79]},
+				 "strokes": [{"w": 7, "start": 0, "pts": [{"x": 10, "y": 20.5, "t": 0}, {"x": 30, "y": 40, "t": 16}]},
+				             {"w": 15, "start": 900, "pts": [{"x": 100, "y": 200, "t": 0}]}]}
+				""".formatted(anonymous, senderName == null ? "null" : "\"" + senderName + "\"");
+	}
+
+	long send(String code, String body) throws Exception {
+		clock.now = BEFORE;
+		mvc.perform(post("/api/mailboxes/{code}/letters", code).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isCreated());
+		return 0;
+	}
+
+	/** 배달 뒤 편지함에서 n번째 편지의 id */
+	long letterId(Owner owner, int index) throws Exception {
+		clock.now = AFTER;
+		MvcResult r = mvc.perform(get("/api/inbox").session(owner.session())).andExpect(status().isOk()).andReturn();
+		Number id = JsonPath.read(r.getResponse().getContentAsString(), "$.letters[" + index + "].id");
+		return id.longValue();
+	}
+
+	@Test
+	void kakaoLoginCreatesMailboxWithRandomCode() throws Exception {
+		given(kakao.fetchKakaoId("auth-code")).willReturn(987654321L);
+		MockHttpSession session = new MockHttpSession();
+
+		MvcResult start = mvc.perform(get("/api/auth/kakao/start").param("nickname", "겨울감자").session(session))
+			.andExpect(status().isFound())
+			.andReturn();
+		var authorize = UriComponentsBuilder.fromUriString(start.getResponse().getHeader("Location")).build();
+		assertThat(authorize.getHost()).isEqualTo("kauth.kakao.com");
+		assertThat(authorize.getQueryParams().getFirst("client_id")).isEqualTo("test-key");
+		String state = authorize.getQueryParams().getFirst("state");
+
+		// state가 다르면 로그인되지 않는다.
+		mvc.perform(get("/api/auth/kakao/callback").param("code", "auth-code").param("state", "wrong").session(session))
+			.andExpect(header().string("Location", "/login?error=kakao"));
+
+		MvcResult again = mvc.perform(get("/api/auth/kakao/start").param("nickname", "겨울감자").session(session))
+			.andReturn();
+		state = UriComponentsBuilder.fromUriString(again.getResponse().getHeader("Location"))
+			.build()
+			.getQueryParams()
+			.getFirst("state");
+		mvc.perform(get("/api/auth/kakao/callback").param("code", "auth-code").param("state", state).session(session))
+			.andExpect(status().isFound())
+			.andExpect(header().string("Location", "/created"));
+
+		mvc.perform(get("/api/me").session(session))
+			.andExpect(jsonPath("$.loggedIn").value(true))
+			.andExpect(jsonPath("$.mailbox.nickname").value("겨울감자"))
+			.andExpect(jsonPath("$.mailbox.code").value(org.hamcrest.Matchers.matchesPattern("[a-z2-9]{8}")));
+	}
+
+	@Test
+	void anonymousVisitorIsNotLoggedIn() throws Exception {
+		mvc.perform(get("/api/me")).andExpect(jsonPath("$.loggedIn").value(false));
+		mvc.perform(get("/api/inbox")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void guestSendsLetterAndSeesReceipt() throws Exception {
+		Owner owner = devLogin("눈오리");
+		mvc.perform(get("/api/mailboxes/{code}", owner.code()))
+			.andExpect(jsonPath("$.nickname").value("눈오리"))
+			.andExpect(jsonPath("$.accepting").value(true));
+
+		MvcResult sent = mvc
+			.perform(post("/api/mailboxes/{code}/letters", owner.code()).contentType(MediaType.APPLICATION_JSON)
+				.content(letter(false, "눈사람 장인")))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.to").value("눈오리"))
+			.andExpect(jsonPath("$.senderName").value("눈사람 장인"))
+			.andExpect(jsonPath("$.hintCount").value(2))
+			.andExpect(jsonPath("$.music.melody.length()").value(3))
+			.andReturn();
+		String receiptId = JsonPath.read(sent.getResponse().getContentAsString(), "$.receiptId");
+
+		mvc.perform(get("/api/receipts/{id}", receiptId))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.strokes.length()").value(2))
+			.andExpect(jsonPath("$.strokes[0].pts[0].y").value(20.5));
+		mvc.perform(get("/api/mailboxes/{code}", "nosuchcd")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void lettersAreLockedUntilDeliveryAndClosedAfter() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		send(owner.code(), letter(false, "눈사람 장인"));
+
+		// 배달 전: 몇 통인지만 보인다.
+		mvc.perform(get("/api/inbox").session(owner.session()))
+			.andExpect(jsonPath("$.delivered").value(false))
+			.andExpect(jsonPath("$.count").value(1))
+			.andExpect(jsonPath("$.letters.length()").value(0));
+
+		long id = letterId(owner, 0);
+		clock.now = BEFORE;
+		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("NOT_DELIVERED"));
+		mvc.perform(post("/api/letters/{id}/guesses", id).session(owner.session())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"눈사람 장인\"}")).andExpect(status().isForbidden());
+
+		// 배달 뒤: 열리고, 새 편지는 받지 않는다.
+		clock.now = AFTER;
+		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.hints[0]").value("같은 반"))
+			.andExpect(jsonPath("$.strokes.length()").value(2))
+			.andExpect(jsonPath("$.senderName").doesNotExist());
+		mvc.perform(post("/api/mailboxes/{code}/letters", owner.code()).contentType(MediaType.APPLICATION_JSON)
+			.content(letter(true, null)))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("CLOSED"));
+	}
+
+	@Test
+	void guessRevealsNameOnExactMatchIgnoringSpacesAndCase() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		send(owner.code(), letter(false, "Snow 장인"));
+		long id = letterId(owner, 0);
+
+		guess(owner, id, "루돌프").andExpect(jsonPath("$.guessStatus").value("guessing"))
+			.andExpect(jsonPath("$.lives").value(2))
+			.andExpect(jsonPath("$.senderName").doesNotExist());
+		guess(owner, id, " snow장인 ").andExpect(jsonPath("$.guessStatus").value("revealed"))
+			.andExpect(jsonPath("$.tries").value(2))
+			.andExpect(jsonPath("$.senderName").value("Snow 장인"));
+		guess(owner, id, "Snow 장인").andExpect(status().isConflict());
+
+		mvc.perform(get("/api/inbox").session(owner.session()))
+			.andExpect(jsonPath("$.letters[0].guessStatus").value("revealed"))
+			.andExpect(jsonPath("$.letters[0].senderName").value("Snow 장인"));
+	}
+
+	@Test
+	void threeWrongGuessesKeepSenderSecretForever() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		send(owner.code(), letter(false, "눈사람 장인"));
+		long id = letterId(owner, 0);
+
+		guess(owner, id, "가").andExpect(jsonPath("$.lives").value(2));
+		guess(owner, id, "나").andExpect(jsonPath("$.lives").value(1));
+		// 일부만 맞는 이름은 정답이 아니다.
+		guess(owner, id, "눈사람").andExpect(jsonPath("$.guessStatus").value("secret"))
+			.andExpect(jsonPath("$.lives").value(0))
+			.andExpect(jsonPath("$.senderName").doesNotExist());
+		guess(owner, id, "눈사람 장인").andExpect(status().isConflict());
+		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+			.andExpect(jsonPath("$.senderName").doesNotExist());
+	}
+
+	@Test
+	void anonymousLetterCannotBeGuessed() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		send(owner.code(), letter(true, "무시되는 이름"));
+		long id = letterId(owner, 0);
+
+		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+			.andExpect(jsonPath("$.guessStatus").value("none"));
+		guess(owner, id, "무시되는 이름").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("NOT_GUESSABLE"));
+	}
+
+	@Test
+	void othersCannotReadMyLetters() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		Owner other = devLogin("남");
+		send(owner.code(), letter(false, "눈사람 장인"));
+		long id = letterId(owner, 0);
+
+		mvc.perform(get("/api/letters/{id}", id).session(other.session())).andExpect(status().isNotFound());
+		guess(other, id, "눈사람 장인").andExpect(status().isNotFound());
+		mvc.perform(get("/api/letters/{id}", id)).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/inbox").session(other.session())).andExpect(jsonPath("$.count").value(0));
+	}
+
+	@Test
+	void invalidLettersAreRejected() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		String url = "/api/mailboxes/" + owner.code() + "/letters";
+
+		// 닉네임으로 보내면서 이름이 없다.
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(letter(false, " ")))
+			.andExpect(status().isBadRequest());
+		// 터무니없는 굵기
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
+			.content(letter(true, null).replace("\"w\": 7", "\"w\": 99"))).andExpect(status().isBadRequest());
+		// 힌트가 너무 길다.
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
+			.content(letter(true, null).replace("안경 씀", "가".repeat(21)))).andExpect(status().isBadRequest());
+		// 점이 상한(2만 개)을 넘는다.
+		String points = "{\"x\":1,\"y\":1,\"t\":1},".repeat(20_001);
+		String huge = """
+				{"anonymous": true, "hints": ["", "", ""], "music": {"song": "silent", "melody": []},
+				 "strokes": [{"w": 7, "start": 0, "pts": [%s]}]}
+				""".formatted(points.substring(0, points.length() - 1));
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(huge))
+			.andExpect(status().isContentTooLarge())
+			.andExpect(jsonPath("$.code").value("TOO_LARGE"));
+		// 빈 창문은 받는다 (시안에 검증이 없다).
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"anonymous\":true,\"hints\":[\"\",\"\",\"\"],\"music\":{\"song\":\"silent\",\"melody\":[]},\"strokes\":[]}"))
+			.andExpect(status().isCreated());
+	}
+
+	org.springframework.test.web.servlet.ResultActions guess(Owner owner, long id, String name) throws Exception {
+		clock.now = AFTER;
+		return mvc.perform(post("/api/letters/{id}/guesses", id).session(owner.session())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"%s\"}".formatted(name)));
+	}
+}

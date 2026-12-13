@@ -40,3 +40,8 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// 로컬에서는 dev 프로필로 띄운다 (개발용 로그인이 켜진다). 다른 프로필은 SPRING_PROFILES_ACTIVE로.
+tasks.named('bootRun') {
+	systemProperty 'spring.profiles.active', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'dev'
+}

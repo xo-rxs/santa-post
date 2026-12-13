@@ -13,9 +13,29 @@ spring:
 
 server:
   port: 8080
+  servlet:
+    session:
+      # 로그인 세션. 지금은 서버 메모리에 있어서 서버를 다시 띄우면 로그아웃된다 (배포 환경이 정해지면 다시 본다).
+      timeout: 30d
+      cookie:
+        http-only: true
+        same-site: lax
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+santapost:
+  # 썰매 출발 시각. 이 전에는 편지를 열 수 없고, 이 뒤에는 편지를 받지 않는다.
+  delivery-at: ${SANTAPOST_DELIVERY_AT:2026-12-25T00:00:00+09:00}
+  # 로그인 뒤 돌아갈 프론트엔드 주소. 프론트엔드가 /api를 같은 주소로 프록시하면 비워 둔다.
+  frontend-url: ${SANTAPOST_FRONTEND_URL:}
+  dev-login: false
+  kakao:
+    # 카카오 개발자 사이트에서 만든 앱의 REST API 키. 비어 있으면 카카오 로그인이 꺼진다.
+    client-id: ${KAKAO_CLIENT_ID:}
+    client-secret: ${KAKAO_CLIENT_SECRET:}
+    # 카카오 앱에 등록한 Redirect URI와 글자 하나까지 같아야 한다.
+    redirect-uri: ${KAKAO_REDIRECT_URI:http://localhost:5173/api/auth/kakao/callback}
