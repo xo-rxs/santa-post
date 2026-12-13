@@ -1,17 +1,20 @@
 // 03 편지 쓰기. 시안 design/source/Write.dc.html (WriteFilled는 같은 화면의 채워진 상태)
 //
 // ⚠ 한 화면에 다 둘지 단계로 나눌지는 정해지지 않았다 (docs/03-open-questions.md 17번). 시안대로 한 화면이다.
-// ⚠ 시안에 입력 검증이 없어서 빈 창문·빈 힌트도 그대로 보내진다 (14번과 함께 정해야 한다).
+// 빈 창문·빈 힌트는 시안대로 그대로 보내진다. 닉네임으로 보낼 때 이름이 비면 서버가 거절한다(추리 정답이 없어지므로).
+// 서버가 거절하면 그 문구를 버튼 위에 보여준다 (시안에 없는 자리라 임시).
 // 개발 서버에서 주소 뒤에 ?filled 를 붙이면 시안의 "손글씨 쓴 창문" 상태로 열린다.
 
 import { useRef, useState } from 'react'
+import { ApiError, api } from '../api/client'
+import { useLoad } from '../api/useLoad'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FogWindow from '../components/fog/FogWindow'
 import { presetLetter } from '../components/fog/preset'
-import type { Letter } from '../components/fog/strokes'
+import { serializeLetter, type Letter } from '../components/fog/strokes'
 import MusicPicker from '../components/music/MusicPicker'
 import { DEFAULT_MUSIC, type MusicChoice } from '../components/music/songs'
-import { addLetter, getOwner } from '../data/demoStore'
+import Notice from './Notice'
 import Screen from './Screen'
 import { Icon } from './ui'
 
@@ -19,9 +22,9 @@ const HINT_PLACEHOLDERS = ['예: 같은 반', '예: 안경 씀', '예: 매일 �
 
 export default function Write() {
   const navigate = useNavigate()
-  const { slug } = useParams()
+  const { code = '' } = useParams()
   const [search] = useSearchParams()
-  const to = slug || getOwner()
+  const mailbox = useLoad(() => api.mailbox(code), code)
   const filled = import.meta.env.DEV && search.has('filled')
 
   const [initial] = useState<Letter>(() => (filled ? presetLetter() : []))
@@ -31,17 +34,33 @@ export default function Write() {
   const [hints, setHints] = useState<string[]>(filled ? ['같은 반', '안경 씀', '매일 아침 인사하는 사이'] : ['', '', ''])
   const [music, setMusic] = useState<MusicChoice>(DEFAULT_MUSIC)
 
-  const send = () => {
-    const letter = addLetter({
-      to,
-      anonymous: anon,
-      senderName: anon ? '' : nick.trim(),
-      hints: hints.map((h) => h.trim()),
-      music,
-      strokes: strokes.current,
-    })
-    navigate(`/sent/${letter.id}`)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const send = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const receipt = await api.send(code, {
+        anonymous: anon,
+        senderName: anon ? null : nick.trim(),
+        hints: hints.map((h) => h.trim()),
+        music,
+        strokes: serializeLetter(strokes.current),
+      })
+      navigate(`/sent/${receipt.receiptId}`)
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e))
+      setBusy(false)
+    }
   }
+
+  if (mailbox.error) return <Notice error={mailbox.error} />
+  if (!mailbox.data) return <Screen snow={60}>{null}</Screen>
+  // 12월 25일 0시가 지나면 편지를 받지 않는다.
+  if (!mailbox.data.accepting) return <Notice error={new ApiError(403, 'CLOSED', '12월 25일 0시에 접수가 마감됐어요')} />
+  const to = mailbox.data.nickname
 
   return (
     <Screen snow={60}>
@@ -108,7 +127,12 @@ export default function Write() {
           </div>
         </section>
 
-        <button type="button" className="btn btn-primary" onClick={send}>
+        {error && (
+          <p role="alert" className="form-error" style={{ marginBottom: -12 }}>
+            {error}
+          </p>
+        )}
+        <button type="button" className="btn btn-primary" onClick={send} disabled={busy}>
           <Icon d={['M21 3 10 14', 'm21 3-7 18-4-7-7-4Z']} />
           북극 우체국으로 보내기
         </button>

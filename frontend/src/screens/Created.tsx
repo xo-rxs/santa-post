@@ -1,24 +1,27 @@
 // 02 편지함 생성 완료. 시안 design/source/Created.dc.html
 //
-// ⚠ 링크 형식은 정해지지 않았다 (docs/03-open-questions.md 5번).
-//   지금은 흐름이 이어지도록 "지금 주소/to/닉네임"을 임시로 쓴다.
+// 링크는 "지금 주소/to/<편지함 코드>"다. 도메인은 아직 정해지지 않았다 (docs/03-open-questions.md 3번).
 
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import Scene3D from '../components/scene3d/Scene3D'
-import { getOwner } from '../data/demoStore'
+import { api } from '../api/client'
+import { useLoad } from '../api/useLoad'
+import Notice from './Notice'
 import Screen from './Screen'
 import { ICON } from './icons'
 import { Icon, TopBar } from './ui'
 
 export default function Created() {
-  const owner = getOwner()
+  const me = useLoad(api.me)
   const [copied, setCopied] = useState(false)
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const shown = `${window.location.host}/to/${owner}`
-  const url = `${window.location.origin}/to/${encodeURIComponent(owner)}`
+  const mailbox = me.data?.mailbox
+  const owner = mailbox?.nickname ?? ''
+  const shown = `${window.location.host}/to/${mailbox?.code ?? ''}`
+  const url = `${window.location.origin}/to/${mailbox?.code ?? ''}`
 
   const copy = () => {
     try {
@@ -38,6 +41,10 @@ export default function Created() {
     }
     copy()
   }
+
+  if (me.error) return <Notice error={me.error} />
+  if (me.data && !mailbox) return <Navigate to="/" replace />
+  if (!mailbox) return <Screen snow={55}>{null}</Screen>
 
   return (
     <Screen snow={55}>

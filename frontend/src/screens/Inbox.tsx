@@ -1,20 +1,25 @@
 // 11 내 편지함. 시안 design/source/Inbox.dc.html
 //
-// ⚠ 12월 25일 0시 전에는 편지를 열 수 없어야 하는데(서버가 맡을 일), 지금은 언제든 열린다.
-//   25일 전의 편지함 모습은 시안에 없다.
+// 12월 25일 0시 전에는 서버가 편지 목록을 주지 않는다. 그 전의 편지함 모습은 시안에 없어서
+// 통수와 카운트다운이 있는 "북극 적재 중" 화면으로 보낸다.
+// 익명으로 보낸 편지는 추리 대상이 아니라 상태 표시가 없다.
 
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { api, type LetterSummary } from '../api/client'
+import { useLoad } from '../api/useLoad'
 import FogWindow from '../components/fog/FogWindow'
-import { musicLabel, senderLabel, getOwner, listLetters, type StoredLetter } from '../data/demoStore'
+import { titleOf } from '../components/music/songs'
+import { senderLabel } from './labels'
+import Notice from './Notice'
 import Screen from './Screen'
 import { ICON } from './icons'
 import { Icon, TopBar } from './ui'
 
 const COUNT_WORDS = ['', '한', '두', '세']
 
-function badge(l: StoredLetter) {
-  const g = l.guess
+function badge(l: LetterSummary) {
+  const g = { status: l.guessStatus, tries: l.tries, lives: l.lives }
+  if (g.status === 'none') return { label: '', style: {}, icon: null, note: '', to: `/letters/${l.id}` }
   if (g.status === 'revealed')
     return {
       label: '정체 공개',
@@ -49,8 +54,12 @@ function badge(l: StoredLetter) {
 }
 
 export default function Inbox() {
-  const [letters] = useState(listLetters)
-  const owner = getOwner()
+  const inbox = useLoad(api.inbox)
+  if (inbox.error) return <Notice error={inbox.error} />
+  if (!inbox.data) return <Screen snow={45}>{null}</Screen>
+  if (!inbox.data.delivered) return <Navigate to="/loading" replace />
+  const letters = inbox.data.letters
+  const owner = inbox.data.nickname
 
   return (
     <Screen snow={45}>
@@ -81,15 +90,18 @@ export default function Inbox() {
                     <FogWindow mode="thumb" stage="fog" width={84} height={106} />
                   </div>
                   <span className="col" style={{ flex: 1, minWidth: 0, gap: 8 }}>
-                    <span className="jua" style={{ alignSelf: 'flex-start', height: 28, padding: '0 10px', borderRadius: 14, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, ...b.style }}>
-                      {b.icon}
-                      {b.label}
-                    </span>
+                    {b.label && (
+                      <span className="jua" style={{ alignSelf: 'flex-start', height: 28, padding: '0 10px', borderRadius: 14, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6, ...b.style }}>
+                        {b.icon}
+                        {b.label}
+                      </span>
+                    )}
                     <span className="jua" style={{ fontSize: 18, lineHeight: 1.3 }}>
                       {senderLabel(l)}
                     </span>
                     <span style={{ fontSize: 14, lineHeight: 1.4, color: 'rgba(246,242,234,0.8)' }}>
-                      {musicLabel(l)} · {b.note}
+                      {titleOf(l.song)}
+                      {b.note && ` · ${b.note}`}
                     </span>
                   </span>
                   <Icon size={20} color="rgba(246,242,234,0.7)" d={ICON.next} />

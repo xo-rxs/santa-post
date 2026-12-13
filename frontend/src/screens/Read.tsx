@@ -3,11 +3,13 @@
 // 시안의 ReadPlaying·ReadDone·ReadRefog는 이 화면의 정지 상태라 따로 만들지 않았다.
 
 import { useEffect, useRef, useState } from 'react'
+import { api } from '../api/client'
+import { useLoad } from '../api/useLoad'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import FogWindow from '../components/fog/FogWindow'
 import type { FogStage } from '../components/fog/FogEngine'
 import MusicBar from '../components/music/MusicBar'
-import { listLetters } from '../data/demoStore'
+import Notice from './Notice'
 import Screen from './Screen'
 import { ICON } from './icons'
 import { Icon, TopBar } from './ui'
@@ -16,10 +18,12 @@ const REFOG_MS = 7000
 const ORDINALS = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열']
 
 export default function Read() {
-  const { id } = useParams()
-  const [letters] = useState(listLetters)
-  const index = letters.findIndex((l) => l.id === id)
-  const letter = letters[index]
+  const { id = '' } = useParams()
+  // 편지 내용과, "1 / 3"을 보여주기 위한 편지함 목록
+  const loaded = useLoad(() => Promise.all([api.letter(id), api.inbox()]), id)
+  const letter = loaded.data?.[0]
+  const letters = loaded.data?.[1].letters ?? []
+  const index = letters.findIndex((l) => String(l.id) === id)
 
   const [stage, setStage] = useState<FogStage>('fog')
   const [token, setToken] = useState(0)
@@ -27,7 +31,10 @@ export default function Read() {
   const refog = useRef(0)
   useEffect(() => () => window.clearTimeout(refog.current), [])
 
-  if (!letter) return <Navigate to="/inbox" replace />
+  // 배달 전이거나 내 편지가 아니면 편지함으로 돌려보낸다.
+  if (loaded.error?.code === 'NOT_DELIVERED' || loaded.error?.code === 'NOT_FOUND') return <Navigate to="/inbox" replace />
+  if (loaded.error) return <Notice error={loaded.error} />
+  if (!letter) return <Screen snow={45}>{null}</Screen>
 
   const wipe = () => {
     window.clearTimeout(refog.current)
@@ -106,9 +113,12 @@ export default function Read() {
                   다시 닦기
                 </button>
               )}
-              <Link to={`/letters/${letter.id}/guess`} className="btn btn-primary" style={{ flex: 1 }}>
-                보낸 산타 맞혀보기
-              </Link>
+              {/* 익명으로 보낸 편지는 추리 대상이 아니다. */}
+              {letter.guessStatus !== 'none' && (
+                <Link to={`/letters/${letter.id}/guess`} className="btn btn-primary" style={{ flex: 1 }}>
+                  보낸 산타 맞혀보기
+                </Link>
+              )}
             </div>
           </div>
         )}

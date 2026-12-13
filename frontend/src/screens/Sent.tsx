@@ -1,8 +1,11 @@
 // 04 보내기 완료 (접수증). 시안 design/source/Sent.dc.html
 
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import FogWindow from '../components/fog/FogWindow'
-import { getLetter, musicLabel, senderLabel } from '../data/demoStore'
+import { api } from '../api/client'
+import { useLoad } from '../api/useLoad'
+import { titleOf } from '../components/music/songs'
+import Notice from './Notice'
 import { kstDateText } from '../lib/delivery'
 import Screen from './Screen'
 import { ICON } from './icons'
@@ -38,15 +41,17 @@ function Step({ label, state, d, sw }: { label: string; state: 'done' | 'now' | 
 }
 
 export default function Sent() {
-  const letter = getLetter(useParams().id)
-  if (!letter) return <Navigate to="/" replace />
+  const { receiptId = '' } = useParams()
+  const receipt = useLoad(() => api.receipt(receiptId), receiptId)
+  if (receipt.error) return <Notice error={receipt.error} />
+  const letter = receipt.data
+  if (!letter) return <Screen snow={50}>{null}</Screen>
 
-  const hintCount = letter.hints.filter(Boolean).length
   const rows: [string, string, string?][] = [
     ['받는 사람', letter.to],
-    ['보낸 사람', senderLabel(letter, true)],
-    ['오르골', musicLabel(letter)],
-    ['힌트', `${hintCount}개 동봉`],
+    ['보낸 사람', letter.senderName ?? '익명의 산타'],
+    ['오르골', titleOf(letter.music.song)],
+    ['힌트', `${letter.hintCount}개 동봉`],
     ['배달 예정', '12월 25일 0시', STAMP],
   ]
 
@@ -68,7 +73,7 @@ export default function Sent() {
             <span className="jua" style={{ fontSize: 18 }}>
               북극 우체국 접수증
             </span>
-            <span style={{ fontSize: 13, color: INK }}>No. 1225-{String(letter.seq).padStart(4, '0')}</span>
+            <span style={{ fontSize: 13, color: INK }}>No. {letter.number}</span>
           </div>
           <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
             <div style={{ flex: 'none' }}>
@@ -88,7 +93,7 @@ export default function Sent() {
           <div aria-hidden="true" style={{ height: 0, borderTop: '2px dashed rgba(8,18,38,0.22)' }} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, color: INK }}>
             <span>내가 쓴 창문 편지 1통</span>
-            <span>{kstDateText(letter.sentAt)} 접수</span>
+            <span>{kstDateText(Date.parse(letter.sentAt))} 접수</span>
           </div>
           <svg role="img" aria-label="북극 우체국 소인" width="60" height="60" viewBox="0 0 78 78" fill="none" stroke={STAMP} strokeWidth="2" strokeLinejoin="round" style={{ position: 'absolute', right: 10, top: 106, transform: 'rotate(-14deg)', opacity: 0.8 }}>
             <circle cx="39" cy="39" r="35" strokeWidth="2.5" />
@@ -121,7 +126,7 @@ export default function Sent() {
           <Link to="/" className="btn btn-primary">
             나도 편지함 만들기
           </Link>
-          <Link to={`/to/${encodeURIComponent(letter.to)}`} className="btn btn-secondary">
+          <Link to={`/to/${letter.toCode}`} className="btn btn-secondary">
             편지 한 통 더 쓰기
           </Link>
         </div>

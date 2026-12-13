@@ -1,50 +1,67 @@
 // 10 추리. 시안 design/source/Guess.dc.html (GuessCorrect·GuessFail은 같은 화면의 결과 상태)
 //
-// ⚠ 정답 판정은 지금 브라우저 안의 임시 저장소가 한다. 실제로는 서버가 맡을 일이다 (정답이 화면 코드에 오면 안 된다).
-// ⚠ 익명으로 보낸 편지는 정답이 없어서 맞힐 수 없다 (docs/03-open-questions.md 6번이 정해져야 한다).
+// 정답 판정은 서버가 한다. 보낸 이름은 맞힌 뒤에만 응답에 들어온다.
+// 익명으로 보낸 편지는 추리 대상이 아니라 편지 화면으로 돌려보낸다.
 
 import { useEffect, useState, type KeyboardEvent } from 'react'
+import { ApiError, api, type GuessResult } from '../api/client'
+import { useLoad } from '../api/useLoad'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import FogWindow from '../components/fog/FogWindow'
 import Scene3D from '../components/scene3d/Scene3D'
-import { listLetters, submitGuess } from '../data/demoStore'
+import Notice from './Notice'
 import Screen from './Screen'
 import { Hearts, TopBar } from './ui'
 
 export default function Guess() {
-  const { id } = useParams()
-  const [letters] = useState(listLetters)
-  const index = letters.findIndex((l) => l.id === id)
-  const letter = letters[index]
+  const { id = '' } = useParams()
+  const loaded = useLoad(() => Promise.all([api.letter(id), api.inbox()]), id)
+  const letter = loaded.data?.[0]
+  const letters = loaded.data?.[1].letters ?? []
+  const index = letters.findIndex((l) => String(l.id) === id)
 
-  const [guess, setGuess] = useState(letter?.guess)
+  // 이 화면에서 추리한 결과가 있으면 그것이, 없으면 불러온 상태가 지금 상태다.
+  const [result, setResult] = useState<GuessResult>()
+  const guess = result ?? letter
   const [name, setName] = useState('')
   const [wrong, setWrong] = useState('')
-  const [burst, setBurst] = useState(guess?.status === 'revealed' ? 1 : 0)
+  const [busy, setBusy] = useState(false)
+  const [burst, setBurst] = useState(1)
 
-  const correct = guess?.status === 'revealed'
+  const correct = guess?.guessStatus === 'revealed'
   useEffect(() => {
     if (!correct) return
     const t = window.setInterval(() => setBurst((b) => b + 1), 4200)
     return () => window.clearInterval(t)
   }, [correct])
 
-  if (!letter || !guess) return <Navigate to="/inbox" replace />
+  if (loaded.error?.code === 'NOT_DELIVERED' || loaded.error?.code === 'NOT_FOUND') return <Navigate to="/inbox" replace />
+  if (loaded.error) return <Notice error={loaded.error} />
+  if (!letter || !guess) return <Screen snow={45}>{null}</Screen>
+  if (guess.guessStatus === 'none') return <Navigate to={`/letters/${letter.id}`} replace />
 
   const readPath = `/letters/${letter.id}`
   const next = letters[index + 1]
 
-  const check = () => {
+  const check = async () => {
+    if (busy) return
     if (!name.trim()) {
       setWrong('이름을 먼저 적어주세요')
       return
     }
-    const g = submitGuess(letter.id, name)
-    setGuess(g)
-    if (g.status === 'revealed') setBurst((b) => b + 1)
-    else if (g.status === 'guessing') {
-      setWrong(`아쉬워요, 그 산타가 아니에요. 기회가 ${g.lives}번 남았어요`)
-      setName('')
+    setBusy(true)
+    try {
+      const g = await api.guess(letter.id, name)
+      setResult(g)
+      if (g.guessStatus === 'revealed') setBurst((b) => b + 1)
+      else if (g.guessStatus === 'guessing') {
+        setWrong(`아쉬워요, 그 산타가 아니에요. 기회가 ${g.lives}번 남았어요`)
+        setName('')
+      }
+    } catch (e) {
+      setWrong(e instanceof ApiError ? e.message : String(e))
+    } finally {
+      setBusy(false)
     }
   }
   const onKey = (e: KeyboardEvent) => {
@@ -52,10 +69,10 @@ export default function Guess() {
   }
 
   return (
-    <Screen snow={correct ? 110 : 45} snowGold={correct ? 0.3 : 0} snowBurst={burst}>
+    <Screen snow={correct ? 110 : 45} snowGold={correct ? 0.3 : 0} snowBurst={correct ? burst : 0}>
       <TopBar title="보낸 산타 맞혀보기" size={19} heading back={{ to: readPath, label: '편지로 돌아가기' }} />
 
-      {guess.status === 'guessing' && (
+      {guess.guessStatus === 'guessing' && (
         <div className="rel col" style={{ padding: '12px 24px 24px', gap: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <div style={{ flex: 'none' }}>
@@ -115,13 +132,13 @@ export default function Guess() {
             </p>
           </div>
 
-          <button type="button" className="btn btn-primary" onClick={check} style={{ opacity: name.trim() ? 1 : 0.6 }}>
+          <button type="button" className="btn btn-primary" onClick={check} disabled={busy} style={{ opacity: name.trim() ? 1 : 0.6 }}>
             정답 확인
           </button>
         </div>
       )}
 
-      {guess.status === 'revealed' && (
+      {guess.guessStatus === 'revealed' && (
         <div className="rel col" style={{ padding: '0 24px 24px', alignItems: 'center', gap: 18, textAlign: 'center' }}>
           <div aria-hidden="true" className="abs" style={{ left: 15, top: 20, width: 360, height: 320, background: 'radial-gradient(closest-side, rgba(245,196,81,0.2), rgba(245,196,81,0))' }} />
           <div className="rel">
@@ -133,7 +150,7 @@ export default function Guess() {
             </p>
             <p style={{ margin: 0, fontSize: 16, color: 'rgba(246,242,234,0.86)' }}>이 편지를 보낸 산타는</p>
             <h2 className="gold" style={{ fontSize: 42, lineHeight: 1.2 }}>
-              {letter.senderName}
+              {guess.senderName}
             </h2>
             <p className="sub">{guess.tries === 1 ? '한 번에' : `${guess.tries}번 만에`} 맞혔어요. 이제 편지함에 이름이 보여요</p>
           </div>
@@ -150,7 +167,7 @@ export default function Guess() {
         </div>
       )}
 
-      {guess.status === 'secret' && (
+      {guess.guessStatus === 'secret' && (
         <div className="rel col" style={{ padding: '0 24px 24px', alignItems: 'center', gap: 18, textAlign: 'center' }}>
           <Scene3D scene="santa" variant="secret" width={300} height={320} />
           <div className="col" style={{ alignItems: 'center', gap: 10 }}>

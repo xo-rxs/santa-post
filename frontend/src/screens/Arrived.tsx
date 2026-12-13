@@ -2,17 +2,21 @@
 //
 // ⚠ "12월 25일 0시 5분"은 시안의 가짜 값이다. 도착 시각은 정해지지 않았다 (docs/03-open-questions.md 9번).
 
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Scene3D from '../components/scene3d/Scene3D'
-import { listLetters } from '../data/demoStore'
+import { api } from '../api/client'
+import { useLoad } from '../api/useLoad'
+import Notice from './Notice'
 import Screen from './Screen'
 import { ICON } from './icons'
 import { Envelope, Icon } from './ui'
 
 export default function Arrived() {
-  const [letters] = useState(listLetters)
-  const first = letters[0]
+  const inbox = useLoad(api.inbox)
+  if (inbox.error) return <Notice error={inbox.error} />
+  const count = inbox.data?.count ?? 0
+  // 배달 전에 미리 보기로 들어오면 목록이 비어 있어 편지함(→ 적재 중)으로 간다.
+  const first = inbox.data?.letters[0]
 
   return (
     <Screen
@@ -35,12 +39,12 @@ export default function Arrived() {
             굴뚝 도착!
           </h1>
           <p className="jua" style={{ margin: 0, fontSize: 21, lineHeight: 1.4 }}>
-            편지 <span className="gold">{letters.length}통</span>이 도착했어요
+            편지 <span className="gold">{count}통</span>이 도착했어요
           </p>
         </div>
 
         <div aria-hidden="true" style={{ display: 'flex', gap: 10 }}>
-          {Array.from({ length: Math.min(5, letters.length) }, (_, i) => (
+          {Array.from({ length: Math.min(5, count) }, (_, i) => (
             <Envelope key={i} width={44} />
           ))}
         </div>

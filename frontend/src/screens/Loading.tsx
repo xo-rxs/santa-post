@@ -1,12 +1,15 @@
 // 06 북극 적재 중. 시안 design/source/Loading.dc.html
 // 카운트다운은 실제 시계로 12월 25일 0시(KST)까지 센다.
 //
-// ⚠ "출발 순간 미리 보기"는 시안을 둘러보기 위한 링크다. 실제 서비스에서는 자정에 자동으로 넘어가야 한다.
+// 이 화면을 보고 있다가 배달 시각이 되면 비행 화면으로 넘어간다. 이미 지난 뒤에 오면 편지함으로 보낸다.
+// ⚠ "출발 순간 미리 보기"는 시안에 있던 둘러보기 링크다. 실제 서비스에 둘지는 정해지지 않았다.
 
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { api } from '../api/client'
+import { useLoad } from '../api/useLoad'
 import Scene3D from '../components/scene3d/Scene3D'
-import { listLetters } from '../data/demoStore'
+import Notice from './Notice'
 import { countdownText } from '../lib/delivery'
 import Screen from './Screen'
 import { ICON } from './icons'
@@ -19,9 +22,19 @@ export default function Loading() {
     return () => window.clearInterval(t)
   }, [])
 
-  const [count] = useState(() => listLetters().length)
+  const navigate = useNavigate()
+  const inbox = useLoad(api.inbox)
+  const deliveryAt = inbox.data && !inbox.data.delivered ? Date.parse(inbox.data.deliveryAt) : undefined
+  const departed = deliveryAt !== undefined && now >= deliveryAt
+  useEffect(() => {
+    if (departed) navigate('/flight', { replace: true })
+  }, [departed, navigate])
+
+  if (inbox.error) return <Notice error={inbox.error} />
+  if (inbox.data?.delivered) return <Navigate to="/inbox" replace />
+  const count = inbox.data?.count ?? 0
   // 시안 값: 봉투는 1~7개까지만 그린다.
-  const envelopes = Math.max(1, Math.min(7, count))
+  const envelopes = Math.min(7, count)
 
   return (
     <Screen

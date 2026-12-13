@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Scene3D from '../components/scene3d/Scene3D'
-import { setOwner } from '../data/demoStore'
+import { savePendingNickname } from './pendingNickname'
 import Screen from './Screen'
 import { Icon } from './ui'
 
@@ -19,7 +19,7 @@ export default function Main() {
       input.current?.focus()
       return
     }
-    setOwner(nick)
+    savePendingNickname(nick)
     navigate('/login')
   }
 

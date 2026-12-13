@@ -25,12 +25,11 @@ export default function App() {
         {DevFog && <Route path="/dev/fog" element={<DevFog />} />}
         {DevScenes && <Route path="/dev/scenes" element={<DevScenes />} />}
         {DevMusic && <Route path="/dev/music" element={<DevMusic />} />}
-        {/* 주소는 임시다. 편지함 링크 형식(/to/…)은 docs/03-open-questions.md 5번이 정해지면 맞춘다. */}
         <Route path="/" element={<Main />} />
         <Route path="/login" element={<Login />} />
         <Route path="/created" element={<Created />} />
-        <Route path="/to/:slug" element={<Write />} />
-        <Route path="/sent/:id" element={<Sent />} />
+        <Route path="/to/:code" element={<Write />} />
+        <Route path="/sent/:receiptId" element={<Sent />} />
         <Route path="/location" element={<Location />} />
         <Route path="/loading" element={<Loading />} />
         <Route path="/flight" element={<Flight />} />

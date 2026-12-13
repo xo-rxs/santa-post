@@ -1,0 +1,125 @@
+// 백엔드 API. 주소와 모양은 backend/src/main/java/com/santapost 의 컨트롤러·LetterDtos와 맞춘다.
+// 로그인은 서버 세션 쿠키라 같은 주소(/api)로만 부른다.
+
+import type { Letter } from '../components/fog/strokes'
+import type { MusicChoice } from '../components/music/songs'
+
+export type GuessStatus = 'none' | 'guessing' | 'revealed' | 'secret'
+
+export type Me = {
+  loggedIn: boolean
+  /** 개발용 로그인을 쓸 수 있는지 (로컬 서버만) */
+  devLogin: boolean
+  /** 카카오 로그인이 설정돼 있는지 */
+  kakaoLogin: boolean
+  mailbox: { code: string; nickname: string } | null
+}
+
+export type MailboxInfo = {
+  code: string
+  nickname: string
+  deliveryAt: string
+  /** 지금 편지를 받는지 (12월 25일 0시 전까지) */
+  accepting: boolean
+}
+
+export type SendRequest = {
+  anonymous: boolean
+  senderName: string | null
+  hints: string[]
+  music: MusicChoice
+  strokes: Letter
+}
+
+export type Receipt = {
+  receiptId: string
+  /** 접수 번호 "1225-0001" */
+  number: string
+  /** 받는 사람 닉네임 */
+  to: string
+  /** 받는 편지함 코드 */
+  toCode: string
+  anonymous: boolean
+  senderName: string | null
+  music: MusicChoice
+  hintCount: number
+  sentAt: string
+  deliveryAt: string
+  strokes: Letter
+}
+
+export type LetterSummary = {
+  id: number
+  guessStatus: GuessStatus
+  lives: number
+  tries: number
+  /** 정체가 공개됐을 때만 */
+  senderName: string | null
+  song: MusicChoice['song']
+}
+
+export type Inbox = {
+  code: string
+  nickname: string
+  deliveryAt: string
+  /** 배달 시각이 지났는지. 지나기 전에는 letters가 비어 있고 count만 온다. */
+  delivered: boolean
+  count: number
+  letters: LetterSummary[]
+}
+
+export type LetterDetail = {
+  id: number
+  guessStatus: GuessStatus
+  lives: number
+  tries: number
+  senderName: string | null
+  hints: string[]
+  music: MusicChoice
+  strokes: Letter
+}
+
+export type GuessResult = Pick<LetterDetail, 'guessStatus' | 'lives' | 'tries' | 'senderName'>
+
+/** 서버가 거절했을 때. code로 분기하고 message는 그대로 보여줄 수 있다. */
+export class ApiError extends Error {
+  status: number
+  code: string
+
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK', '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요')
+  }
+  if (res.status === 204) return undefined as T
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(res.status, data?.code ?? 'ERROR', data?.message ?? '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요')
+  return data as T
+}
+
+export const api = {
+  me: () => call<Me>('GET', '/me'),
+  devLogin: (nickname: string) => call<Me>('POST', '/auth/dev-login', { nickname }),
+  /** 카카오 로그인은 화면을 이 주소로 보내서 시작한다. 끝나면 /created 로 돌아온다. */
+  kakaoStartUrl: (nickname: string) => `/api/auth/kakao/start?nickname=${encodeURIComponent(nickname)}`,
+  mailbox: (code: string) => call<MailboxInfo>('GET', `/mailboxes/${encodeURIComponent(code)}`),
+  send: (code: string, body: SendRequest) => call<Receipt>('POST', `/mailboxes/${encodeURIComponent(code)}/letters`, body),
+  receipt: (receiptId: string) => call<Receipt>('GET', `/receipts/${encodeURIComponent(receiptId)}`),
+  inbox: () => call<Inbox>('GET', '/inbox'),
+  letter: (id: string | number) => call<LetterDetail>('GET', `/letters/${encodeURIComponent(id)}`),
+  guess: (id: string | number, name: string) => call<GuessResult>('POST', `/letters/${encodeURIComponent(id)}/guesses`, { name }),
+}

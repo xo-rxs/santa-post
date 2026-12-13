@@ -1,18 +1,44 @@
 // 01-1 카카오 로그인. 시안 design/source/Login.dc.html
 //
-// ⚠ 아직 진짜 로그인이 아니다. 버튼을 누르면 바로 다음 화면으로 넘어간다 (서버의 카카오 로그인이 생기면 연결).
+// 서버에 카카오 키가 있으면 카카오 로그인으로 보내고, 없는 로컬 개발 서버에서는 개발용 로그인을 쓴다.
 // ⚠ 노란 버튼은 자리 표시다. 출시 전에 카카오가 배포하는 공식 로그인 버튼 이미지로 바꿔야 한다.
-// ⚠ 안내 문구는 임시다 (docs/03-open-questions.md 15번).
+// ⚠ 안내 문구는 임시다 (docs/03-open-questions.md 15번). 실패 문구는 시안에 없어 임시로 넣었다.
 
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { ApiError, api } from '../api/client'
 import Scene3D from '../components/scene3d/Scene3D'
-import { getOwner } from '../data/demoStore'
 import Screen from './Screen'
+import { pendingNickname } from './pendingNickname'
 import { Icon, TopBar } from './ui'
 
 export default function Login() {
   const navigate = useNavigate()
-  const owner = getOwner()
+  const [search] = useSearchParams()
+  const nickname = pendingNickname()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(search.has('error') ? '카카오 로그인에 실패했어요. 다시 시도해 주세요' : '')
+
+  if (!nickname) return <Navigate to="/" replace />
+
+  const login = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const me = await api.me()
+      if (me.kakaoLogin) {
+        window.location.assign(api.kakaoStartUrl(nickname))
+        return
+      }
+      if (!me.devLogin) throw new ApiError(503, 'KAKAO_NOT_CONFIGURED', '카카오 로그인이 아직 준비되지 않았어요')
+      await api.devLogin(nickname)
+      navigate('/created')
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e))
+      setBusy(false)
+    }
+  }
 
   return (
     <Screen
@@ -39,12 +65,17 @@ export default function Login() {
           <div className="card" style={{ height: 52, padding: '0 16px', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <span style={{ fontSize: 14, color: 'rgba(246,242,234,0.84)' }}>만들 편지함</span>
             <span className="jua" style={{ fontSize: 16 }}>
-              {owner}님의 편지함
+              {nickname}님의 편지함
             </span>
           </div>
-          <button type="button" className="kakao-placeholder" onClick={() => navigate('/created')}>
+          <button type="button" className="kakao-placeholder" onClick={login} disabled={busy}>
             카카오 로그인
           </button>
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
         </div>
       </div>
 
