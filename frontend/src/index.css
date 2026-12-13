@@ -1,0 +1,109 @@
+/* 디자인 토큰: docs/02-design-handoff.md 값 그대로. 다크 테마 하나. */
+:root {
+  --bg: #081226;
+  --deep-blue: #13306b;
+  --text: #f6f2ea;
+  --text-sub: rgba(246, 242, 234, 0.85);
+  --red: #e5484d;
+  --gold: #f5c451;
+
+  --font-title: 'Jua', sans-serif;
+  --font-body: 'Gowun Dodum', sans-serif;
+
+  --card-bg: rgba(19, 48, 107, 0.5);
+  --card-border: 1px solid rgba(246, 242, 234, 0.16);
+  --card-radius: 20px;
+  --screen-width: 390px;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 400;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* 모바일 웹 390px 기준. 넓은 화면에서는 가운데에 둔다. */
+.screen {
+  width: 100%;
+  max-width: var(--screen-width);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.card {
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 16px;
+  font-family: var(--font-title);
+  cursor: pointer;
+}
+
+.btn-primary {
+  height: 56px;
+  border: 0;
+  background: var(--red);
+  color: #fff;
+  font-size: 19px;
+  box-shadow: 0 8px 22px rgba(229, 72, 77, 0.32);
+}
+
+.btn-secondary {
+  height: 52px;
+  border: 1.5px solid rgba(246, 242, 234, 0.6);
+  background: rgba(246, 242, 234, 0.06);
+  color: var(--text);
+  font-size: 17px;
+}
+
+.input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 1px solid rgba(246, 242, 234, 0.28);
+  border-radius: 14px;
+  background: rgba(8, 18, 38, 0.62);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+}

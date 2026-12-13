@@ -1,0 +1,15 @@
+# 로컬 개발용 PostgreSQL. `./gradlew bootRun`이 자동으로 띄우고 접속 정보를 연결한다.
+services:
+  postgres:
+    image: 'postgres:17'
+    environment:
+      - 'POSTGRES_DB=santapost'
+      - 'POSTGRES_USER=santapost'
+      - 'POSTGRES_PASSWORD=santapost-local'
+      - 'TZ=Asia/Seoul'
+    ports:
+      - '5432'
+    volumes:
+      - 'pgdata:/var/lib/postgresql/data'
+volumes:
+  pgdata:
