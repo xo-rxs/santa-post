@@ -29,7 +29,10 @@ class AuthController {
 	private static final String STATE = "kakaoState";
 	private static final String PENDING_NICKNAME = "pendingNickname";
 
-	record MailboxView(String code, String nickname) {
+	/**
+	 * @param homeLat 받는 사람 위치(0.1도 단위). 아직 고르지 않았으면 null
+	 */
+	record MailboxView(String code, String nickname, Double homeLat, Double homeLon) {
 	}
 
 	/**
@@ -58,7 +61,7 @@ class AuthController {
 	MeResponse me(HttpServletRequest request) {
 		Long userId = Sessions.userId(request);
 		MailboxView mailbox = userId == null ? null
-				: mailboxes.findByUser(userId).map(m -> new MailboxView(m.getCode(), m.getNickname())).orElse(null);
+				: mailboxes.findByUser(userId).map(m -> new MailboxView(m.getCode(), m.getNickname(), m.getHomeLat(), m.getHomeLon())).orElse(null);
 		return new MeResponse(userId != null, props.devLogin(), props.kakao().configured(), mailbox);
 	}
 

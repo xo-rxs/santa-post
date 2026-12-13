@@ -1,25 +1,79 @@
 // 05 위치 요청. 시안 design/source/Location.dc.html
 //
-// ⚠ 위치를 어떻게 받고 어디에 쓸지는 정해지지 않았다 (docs/03-open-questions.md 12번).
-//   시안처럼 두 버튼 모두 다음 화면으로 넘어가기만 한다. 기기 위치를 묻지 않고, 고른 도시도 아직 어디에도 쓰지 않는다.
+// 받은 위치는 0.1도(약 10km) 단위로 반올림해 서버의 내 편지함에 저장하고, 썰매 경로와 비행 거리에만 쓴다.
+// "내 위치로 받기"는 브라우저 위치 권한을 묻는다. 거절하거나 받지 못하면 도시를 고르게 한다.
+// ⚠ 위치를 받지 못했을 때의 문구는 시안에 없어 임시로 넣었다.
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { ApiError, api } from '../api/client'
+import { useLoad } from '../api/useLoad'
 import Scene3D from '../components/scene3d/Scene3D'
+import { CITIES, DEFAULT_HOME, roundHome, type Home } from '../lib/home'
+import Notice from './Notice'
 import Screen from './Screen'
 import { Icon } from './ui'
 
-const CITIES = ['서울', '대전', '부산', '인천', '대구', '광주', '울산', '제주']
+/** 기기 위치를 한 번 묻는다. 정확한 좌표는 여기서 바로 반올림하고 버린다. */
+function askDevice(): Promise<Home> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) {
+      reject(new Error('이 브라우저에서는 위치를 받을 수 없어요. 도시를 골라 주세요'))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve(roundHome(pos.coords.latitude, pos.coords.longitude)),
+      (err) =>
+        reject(
+          new Error(
+            err.code === err.PERMISSION_DENIED
+              ? '위치 권한이 꺼져 있어요. 도시를 골라 주세요'
+              : '위치를 받지 못했어요. 도시를 골라 주세요',
+          ),
+        ),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+    )
+  })
+}
 
 export default function Location() {
-  const [city, setCity] = useState('서울')
+  const navigate = useNavigate()
+  const me = useLoad(api.me)
+  const [picked, setPicked] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  if (me.error) return <Notice error={me.error} />
+  if (me.data && !me.data.mailbox) return <Notice error={new ApiError(401, 'LOGIN_REQUIRED', '')} />
+
+  const mailbox = me.data?.mailbox
+  const saved: Home | undefined = mailbox && mailbox.homeLat !== null && mailbox.homeLon !== null ? { lat: mailbox.homeLat, lon: mailbox.homeLon } : undefined
+  // 고른 적이 있으면 그 도시를, 처음이면 시안처럼 서울을 골라 둔다.
+  const savedCity = saved && CITIES.find((c) => c.home.lat === saved.lat && c.home.lon === saved.lon)?.name
+  const city = picked ?? (saved ? (savedCity ?? '') : '서울')
+  const cityHome = CITIES.find((c) => c.name === city)?.home
+  const shown = cityHome ?? saved ?? DEFAULT_HOME
+
+  const save = async (get: () => Promise<Home>) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const home = await get()
+      await api.setLocation(home.lat, home.lon)
+      navigate('/loading')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setBusy(false)
+    }
+  }
 
   return (
     <Screen
       snow={50}
       back={
         <div className="abs" style={{ left: 0, top: 8 }}>
-          <Scene3D scene="globe" mode="loading" width={390} height={316} />
+          {me.data && <Scene3D scene="globe" mode="loading" homeLat={shown.lat} homeLon={shown.lon} width={390} height={316} />}
         </div>
       }
     >
@@ -29,12 +83,12 @@ export default function Location() {
           <p className="sub">산타 썰매가 날아올 곳을 알려주세요</p>
         </div>
 
-        <Link to="/loading" className="btn btn-primary">
+        <button type="button" className="btn btn-primary" disabled={busy || !me.data} onClick={() => save(askDevice)}>
           <Icon d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z">
             <circle cx="12" cy="9.5" r="2.5" />
           </Icon>
           내 위치로 받기
-        </Link>
+        </button>
 
         <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, color: 'rgba(246,242,234,0.78)' }}>
           <span style={{ flex: 1, height: 1, background: 'rgba(246,242,234,0.2)' }} />
@@ -43,14 +97,14 @@ export default function Location() {
         </div>
 
         <div role="group" aria-label="도시 고르기" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
-          {CITIES.map((name) => {
+          {CITIES.map(({ name }) => {
             const on = city === name
             return (
               <button
                 key={name}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setCity(on ? '' : name)}
+                onClick={() => setPicked(on ? '' : name)}
                 className="jua"
                 style={{
                   height: 44,
@@ -68,17 +122,23 @@ export default function Location() {
           })}
         </div>
 
-        {city && (
-          <Link to="/loading" className="btn btn-secondary">
+        {cityHome && (
+          <button type="button" className="btn btn-secondary" disabled={busy || !me.data} onClick={() => save(() => Promise.resolve(cityHome))}>
             {city}에서 받기
-          </Link>
+          </button>
+        )}
+
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
+          </p>
         )}
 
         <p className="small" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <Icon size={16} color="#F5C451" d="M8 11V7a4 4 0 0 1 8 0v4">
             <rect x="5" y="11" width="14" height="10" rx="2" />
           </Icon>
-          위치는 저장하지 않아요. 썰매 경로에만 써요
+          위치는 썰매 경로를 그리는 데만 써요
         </p>
       </div>
     </Screen>

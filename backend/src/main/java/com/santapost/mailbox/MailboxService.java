@@ -62,6 +62,21 @@ public class MailboxService {
 		return mailbox;
 	}
 
+	/** 위치는 0.1도(약 10km) 단위로 반올림해서만 저장한다. */
+	@Transactional
+	public Mailbox moveHome(Long userId, Double lat, Double lon) {
+		if (lat == null || lon == null || !(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) {
+			throw ApiException.badRequest("위치가 올바르지 않아요");
+		}
+		Mailbox mailbox = mailboxes.findByUserId(userId).orElseThrow(() -> ApiException.notFound("편지함이 아직 없어요"));
+		mailbox.moveHome(roundToTenth(lat), roundToTenth(lon));
+		return mailbox;
+	}
+
+	static double roundToTenth(double degrees) {
+		return Math.round(degrees * 10) / 10.0;
+	}
+
 	public static String cleanNickname(String nickname) {
 		String n = nickname == null ? "" : nickname.strip();
 		if (n.isEmpty() || n.length() > Mailbox.NICKNAME_MAX) {

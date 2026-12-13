@@ -1,21 +1,30 @@
 // 07 비행 중. 시안 design/source/Flight.dc.html
 //
-// ⚠ 거리·시간은 시안의 가짜 값이다 (5,843km 중 3,682km 남은 데서 시작해 25초 뒤 도착).
-//   실제 값은 위치(docs/03-open-questions.md 12번)와 도착 시각(9번)이 정해져야 계산할 수 있다.
+// 총 거리는 내 편지함에 저장된 위치로 계산한다 (lib/home.ts). 위치를 고르지 않았거나 로그인하지 않았으면 시안의 기본 위치를 쓴다.
+// ⚠ 진행은 아직 시안의 가짜 값이다 (전체의 63%가 남은 데서 시작해 25초 뒤 도착).
+//   실제 진행은 도착 시각(docs/03-open-questions.md 9번)이 정해져야 계산할 수 있다.
 // 시안은 캔버스에서 계속 보여주려고 도착 12초 뒤 처음으로 되감았는데, 그 되감기는 옮기지 않았다.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '../api/client'
+import { useLoad } from '../api/useLoad'
 import Scene3D from '../components/scene3d/Scene3D'
+import { DEFAULT_HOME, flightKm, type Home } from '../lib/home'
 import Screen from './Screen'
 
-const TOTAL_KM = 5843
-const START_KM = 3682
+/** 시안 값: 5,843km 중 3,682km가 남은 데서 시작한다. */
+const START_RATIO = 3682 / 5843
 const SECS = 25
 
 export default function Flight() {
   const [left, setLeft] = useState(SECS)
   const [follow, setFollow] = useState(true)
+  const me = useLoad(api.me)
+  const loaded = Boolean(me.data ?? me.error)
+  const mailbox = me.data?.mailbox
+  const home: Home = mailbox && mailbox.homeLat !== null && mailbox.homeLon !== null ? { lat: mailbox.homeLat, lon: mailbox.homeLon } : DEFAULT_HOME
+  const totalKm = flightKm(home)
 
   useEffect(() => {
     const t0 = performance.now()
@@ -27,8 +36,9 @@ export default function Flight() {
     return () => window.clearInterval(t)
   }, [])
 
-  const km = Math.round((START_KM * left) / SECS)
-  const progress = 1 - km / TOTAL_KM
+  const remaining = (START_RATIO * left) / SECS
+  const km = Math.round(totalKm * remaining)
+  const progress = 1 - remaining
   const percent = Math.round(progress * 100)
   const secs = Math.ceil(left)
   const arrived = left <= 0
@@ -38,7 +48,7 @@ export default function Flight() {
       snow={45}
       back={
         <div className="abs" style={{ left: 0, top: 0 }}>
-          <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} width={390} height={560} />
+          {loaded && <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} homeLat={home.lat} homeLon={home.lon} width={390} height={560} />}
         </div>
       }
     >

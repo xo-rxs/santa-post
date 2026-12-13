@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -168,6 +169,33 @@ class ApiFlowTests {
 	void anonymousVisitorIsNotLoggedIn() throws Exception {
 		mvc.perform(get("/api/me")).andExpect(jsonPath("$.loggedIn").value(false));
 		mvc.perform(get("/api/inbox")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void ownerSetsLocationRoundedAndOthersCannotSeeIt() throws Exception {
+		Owner owner = devLogin("눈오리");
+		mvc.perform(get("/api/me").session(owner.session())).andExpect(jsonPath("$.mailbox.homeLat").doesNotExist());
+
+		mvc.perform(put("/api/mailboxes/me/location").session(owner.session())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"lat\": 37.5665, \"lon\": 126.978}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.lat").value(37.6))
+			.andExpect(jsonPath("$.lon").value(127.0));
+		mvc.perform(get("/api/me").session(owner.session()))
+			.andExpect(jsonPath("$.mailbox.homeLat").value(37.6))
+			.andExpect(jsonPath("$.mailbox.homeLon").value(127.0));
+		mvc.perform(get("/api/mailboxes/{code}", owner.code()))
+			.andExpect(jsonPath("$.homeLat").doesNotExist())
+			.andExpect(jsonPath("$.lat").doesNotExist());
+
+		mvc.perform(put("/api/mailboxes/me/location").session(owner.session())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"lat\": 91, \"lon\": 0}"))
+			.andExpect(status().isBadRequest());
+		mvc.perform(put("/api/mailboxes/me/location").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"lat\": 37.5, \"lon\": 127}"))
+			.andExpect(status().isUnauthorized());
 	}
 
 	@Test

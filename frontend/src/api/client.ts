@@ -12,7 +12,8 @@ export type Me = {
   devLogin: boolean
   /** 카카오 로그인이 설정돼 있는지 */
   kakaoLogin: boolean
-  mailbox: { code: string; nickname: string } | null
+  /** homeLat·homeLon은 받는 사람 위치(0.1도 단위). 아직 고르지 않았으면 null */
+  mailbox: { code: string; nickname: string; homeLat: number | null; homeLon: number | null } | null
 }
 
 export type MailboxInfo = {
@@ -117,6 +118,8 @@ export const api = {
   /** 카카오 로그인은 화면을 이 주소로 보내서 시작한다. 끝나면 /created 로 돌아온다. */
   kakaoStartUrl: (nickname: string) => `/api/auth/kakao/start?nickname=${encodeURIComponent(nickname)}`,
   mailbox: (code: string) => call<MailboxInfo>('GET', `/mailboxes/${encodeURIComponent(code)}`),
+  /** 썰매가 날아올 곳을 정한다. 서버가 0.1도 단위로 반올림해 저장한 값을 돌려준다. */
+  setLocation: (lat: number, lon: number) => call<{ lat: number; lon: number }>('PUT', '/mailboxes/me/location', { lat, lon }),
   send: (code: string, body: SendRequest) => call<Receipt>('POST', `/mailboxes/${encodeURIComponent(code)}/letters`, body),
   receipt: (receiptId: string) => call<Receipt>('GET', `/receipts/${encodeURIComponent(receiptId)}`),
   inbox: () => call<Inbox>('GET', '/inbox'),

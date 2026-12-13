@@ -1,6 +1,7 @@
 // 06 북극 적재 중. 시안 design/source/Loading.dc.html
 // 카운트다운은 실제 시계로 12월 25일 0시(KST)까지 센다.
 //
+// 위치를 아직 고르지 않았으면 위치 화면으로 먼저 보낸다. 지구본의 우리 집은 고른 위치에 그린다.
 // 이 화면을 보고 있다가 배달 시각이 되면 비행 화면으로 넘어간다. 이미 지난 뒤에 오면 편지함으로 보낸다.
 // ⚠ "출발 순간 미리 보기"는 시안에 있던 둘러보기 링크다. 실제 서비스에 둘지는 정해지지 않았다.
 
@@ -24,14 +25,17 @@ export default function Loading() {
 
   const navigate = useNavigate()
   const inbox = useLoad(api.inbox)
+  const me = useLoad(api.me)
   const deliveryAt = inbox.data && !inbox.data.delivered ? Date.parse(inbox.data.deliveryAt) : undefined
   const departed = deliveryAt !== undefined && now >= deliveryAt
   useEffect(() => {
     if (departed) navigate('/flight', { replace: true })
   }, [departed, navigate])
 
-  if (inbox.error) return <Notice error={inbox.error} />
+  if (inbox.error ?? me.error) return <Notice error={(inbox.error ?? me.error)!} />
   if (inbox.data?.delivered) return <Navigate to="/inbox" replace />
+  const mailbox = me.data?.mailbox
+  if (mailbox && (mailbox.homeLat === null || mailbox.homeLon === null)) return <Navigate to="/location" replace />
   const count = inbox.data?.count ?? 0
   // 시안 값: 봉투는 1~7개까지만 그린다.
   const envelopes = Math.min(7, count)
@@ -41,7 +45,7 @@ export default function Loading() {
       snow={45}
       back={
         <div className="abs" style={{ left: 0, top: 0 }}>
-          <Scene3D scene="globe" mode="loading" width={390} height={506} />
+          {mailbox && <Scene3D scene="globe" mode="loading" homeLat={mailbox.homeLat ?? undefined} homeLon={mailbox.homeLon ?? undefined} width={390} height={506} />}
         </div>
       }
     >
