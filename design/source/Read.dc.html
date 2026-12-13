@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>산타 우편 · 김 서린 창문 편지</title>
+<script src="./support.js"></script>
+<script src="/_blob/948fff1abfdc279e223fad8e9eef1428"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0;background:#081226}
+a{color:#F5C451}a:hover{color:#FFD97A}
+a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+  <div style="position: absolute; inset: 0; pointer-events: none">
+    <dc-import name="Snow" width="390" height="844" count="45" hint-size="390px,844px"></dc-import>
+  </div>
+
+  <div style="position: relative; height: 56px; display: flex; align-items: center; justify-content: center">
+    <a href="Inbox.dc.html" aria-label="내 편지함으로" style="position: absolute; left: 8px; top: 6px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F6F2EA; text-decoration: none">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 19px">첫 번째 편지</h1>
+    <span style="position: absolute; right: 20px; top: 18px; font-family: 'Jua', sans-serif; font-size: 15px; color: rgba(246,242,234,0.8)">1 / 3</span>
+  </div>
+
+  <div style="position: relative; padding: 4px 24px 0; display: flex; flex-direction: column; gap: 16px">
+    <dc-import name="FogWindow" mode="play" stage="{{stage}}" play-token="{{token}}" on-done="{{done}}" progress="0.5" use-saved="{{ true }}" width="342" height="430" hint-size="342px,430px"></dc-import>
+
+    <sc-if value="{{isFog}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; text-align: center; color: rgba(246,242,234,0.86)">창문에 김이 서려 있어요. 닦으면 편지가 보여요</p>
+        <button type="button" onClick="{{wipe}}" style="height: 56px; border: none; border-radius: 16px; background: #E5484D; color: #FFFFFF; font-family: 'Jua', sans-serif; font-size: 19px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.500a1.500 1.500 0 0 1 3 0V12"></path><path d="M11 11.500V10a1.500 1.500 0 0 1 3 0v2"></path><path d="M14 11.500a1.500 1.500 0 0 1 3 0V13"></path><path d="M17 12.500a1.500 1.500 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.700L4.300 15.500a1.500 1.500 0 0 1 2.400-1.800L8 15"></path></svg>
+          김 닦기
+        </button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isPlaying}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; text-align: center; color: rgba(246,242,234,0.86)">보낸 사람이 쓴 순서와 속도 그대로 닦이는 중이에요</p>
+        <div role="status" style="height: 56px; box-sizing: border-box; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px dashed rgba(245,196,81,0.6); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px">
+          <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #FFF6D8; box-shadow: 0 0 0 4px rgba(245,196,81,0.35), 0 0 14px #F5C451"></span>
+          손가락이 지나가는 중
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showHints}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'Jua', sans-serif; font-size: 15px; color: rgba(246,242,234,0.86)">{{hintTitle}}</span>
+          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px">
+            <li style="height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(245,196,81,0.14); border: 1px solid rgba(245,196,81,0.55); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center">같은 반</li>
+            <li style="height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(245,196,81,0.14); border: 1px solid rgba(245,196,81,0.55); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center">안경 씀</li>
+            <li style="height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(245,196,81,0.14); border: 1px solid rgba(245,196,81,0.55); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center">매일 아침 인사하는 사이</li>
+          </ul>
+        </div>
+        <div style="display: flex; gap: 10px">
+          <sc-if value="{{isRefog}}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{wipe}}" style="flex: none; width: 124px; height: 56px; box-sizing: border-box; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; font-family: 'Jua', sans-serif; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"></path><path d="M3 3v5h5"></path></svg>
+              다시 닦기
+            </button>
+          </sc-if>
+          <a href="Guess.dc.html" style="flex: 1; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">보낸 산타 맞혀보기</a>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 16px">
+    <dc-import name="Music" mode="bar" song="saved" playing="{{music}}" silent="{{frozen}}" width="342" hint-size="342px,64px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"initial":{"editor":"enum","options":["fog","playing","done","refog"],"default":"fog"},"frozen":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    props = props || {};
+    const init = props.initial ?? 'fog';
+    this.frozen = props.frozen === true || props.frozen === 'true';
+    this.state = { stage: init, token: 0, music: this.frozen && (init === 'playing' || init === 'done') };
+    this.wipe = () => { clearTimeout(this.refogT); this.setState({ stage: 'playing', token: this.state.token + 1, music: true }); };
+    this.done = () => {
+      if (this.state.stage !== 'playing') return;
+      this.setState({ stage: 'done' });
+      clearTimeout(this.refogT);
+      if (!this.frozen) this.refogT = setTimeout(() => this.setState({ stage: 'refog' }), 7000);
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.refogT); }
+  renderVals() {
+    const st = this.state.stage;
+    return {
+      stage: st, token: this.state.token, done: this.done, wipe: this.wipe, music: this.state.music, frozen: this.frozen,
+      isFog: st === 'fog', isPlaying: st === 'playing', isDone: st === 'done', isRefog: st === 'refog', showHints: st === 'done' || st === 'refog',
+      hintTitle: st === 'refog' ? '창문에 다시 김이 서렸어요 · 보낸 사람 힌트' : '보낸 사람이 남긴 힌트'
+    };
+  }
+}
+</script>
+</body>
+</html>

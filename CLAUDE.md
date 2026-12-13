@@ -1,0 +1,60 @@
+# 산타 우편 (santa-post)
+
+크리스마스 익명 편지 서비스. 편지함 링크를 공유하면 다른 사람이 김 서린 유리창을 손가락으로 닦아 손글씨 편지를 쓰고, 12월 25일 0시에 산타 썰매가 배달한다. 받는 사람은 쓴 과정이 그대로 재생되는 편지를 보고, 힌트 3개로 보낸 사람을 추리한다. 모바일 웹(390px), 한국어.
+
+## 지금 상태 (2026-12-13)
+
+- 디자인 시안 완료. 프로젝트 뼈대와 김 서린 창문 부품까지 만들었다. 실제 화면·API·DB 스키마는 아직 없다.
+- 개발 서버에서 `/dev/fog`를 열면 창문의 쓰기·재생·썸네일을 확인할 수 있다 (배포 빌드에는 빠진다).
+- 배달 시각이 12월 25일 0시(KST)로 고정이라 일정이 빠듯하다. 오픈 목표일은 미정.
+- 배포 환경·도메인은 나중에 정하기로 했다. 지금은 로컬 개발 환경만 있다.
+
+## 스택 (2026-12-13 결정)
+
+- 저장소: 모노레포. `frontend/`, `backend/`
+- 프론트엔드: React 19 + Vite + TypeScript, react-router, 린트는 oxlint
+- 백엔드: Spring Boot 4.2 + Java 21 + Gradle, PostgreSQL 17, Flyway, 패키지 `com.santapost`
+- 3D: three.js 0.149.0 고정 (시안이 r149 색공간 API를 씀)
+- 글꼴: `@fontsource/jua`, `@fontsource/gowun-dodum` (직접 호스팅)
+- 서버가 맡을 일: 카카오 로그인, 편지 저장, 12월 25일 0시 전 열람 차단, 추리 정답 판정
+
+## 실행
+
+- 백엔드: `cd backend && ./gradlew bootRun` — Docker가 켜져 있으면 `compose.yaml`의 PostgreSQL을 알아서 띄우고 연결한다. 상태 확인은 `/actuator/health`.
+- 프론트엔드: `cd frontend && npm run dev` — `/api`는 백엔드로 프록시된다.
+- 이 맥에서는 8080을 다른 프로세스가 쓰는 경우가 있다. 그럴 땐 `SERVER_PORT=18080 ./gradlew bootRun`, `API_PORT=18080 npm run dev`.
+- 검증: `cd backend && ./gradlew build` (Testcontainers, Docker 필요), `cd frontend && npm run build && npm run lint`
+- DB 스키마는 `backend/src/main/resources/db/migration/`에 Flyway 마이그레이션으로만 바꾼다 (`ddl-auto: validate`).
+
+## 먼저 읽을 것
+
+1. `docs/01-brief.md` — 원문 명세와 이후 결정 사항
+2. `docs/02-design-handoff.md` — 화면·부품·토큰·데이터 형태, 알려진 문제
+3. `docs/03-open-questions.md` — 아직 정해지지 않은 것
+4. `design/source/` — 시안 원본 (브라우저에서 바로 열리지 않음. 읽는 법은 02 문서)
+5. `design/reference/` — 3D 장면과 창문 상태 참고 이미지
+
+## 작업 방식
+
+- 모르면 추측하지 말고 먼저 질문한다.
+- 답은 간결하게, 서두 없이 결과부터.
+- `03-open-questions.md`의 항목은 임의로 정하지 않는다. 정해지면 `01-brief.md` 결정 표로 옮긴다.
+
+## 꼭 지킬 것
+
+- 내 편지함 만들기는 카카오 로그인 필요. 편지 쓰기는 게스트도 가능.
+- 색·폰트는 명세 값 그대로: 배경 `#081226`, 딥블루 `#13306B`, 텍스트 `#F6F2EA`, 빨강 `#E5484D`, 골드 `#F5C451`, 제목 Jua, 본문 Gowun Dodum. 다크 테마 하나.
+- 일러스트는 전부 3D(three.js), UI 아이콘은 플랫 SVG. 이모지 아이콘 금지.
+- 버튼 높이 최소 44px. 주요 버튼은 빨강, 보조 버튼은 반투명 흰 테두리.
+- 실존 브랜드·로고·저작권 있는 캐릭터를 그려 넣지 않는다. 카카오 로그인 버튼만 카카오가 배포하는 공식 이미지를 쓴다.
+- 순록은 빨간 코가 없는 일반 순록.
+- 위치는 저장하지 않는다고 안내하고 있다.
+
+## 그대로 옮겨 쓸 수 있는 시안 코드
+
+`design/source/`의 부품 네 개는 동작하는 코드다. 새로 짜기보다 옮기는 편이 빠르다.
+
+- `FogWindow.dc.html` — 옮김 → `frontend/src/components/fog/` (`FogWindow.tsx`가 React 부품, `FogEngine.ts`가 캔버스 로직, `strokes.ts`가 획 데이터 형식)
+- `Scene3D.dc.html` — 3D 장면 8종 (three r149). `village`·`window`만 옮김 → `frontend/src/components/scene3d/`. 나머지 장면은 `kit.ts`의 도구로 이어서 옮긴다.
+- `Music.dc.html` — 오르골 소리와 곡 데이터, 8음 건반 (아직 안 옮김)
+- `Snow.dc.html` — 옮김 → `frontend/src/components/Snow.tsx`

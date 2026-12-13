@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>산타 우편 · 카카오 로그인</title>
+<script src="./support.js"></script>
+<script src="/_blob/948fff1abfdc279e223fad8e9eef1428"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0;background:#081226}
+a{color:#F5C451}a:hover{color:#FFD97A}
+a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+  <div style="position: absolute; left: 0; top: 48px">
+    <dc-import name="Scene3D" scene="postoffice" width="390" height="320" hint-size="390px,320px"></dc-import>
+  </div>
+  <div style="position: absolute; inset: 0; pointer-events: none">
+    <dc-import name="Snow" width="390" height="844" count="50" hint-size="390px,844px"></dc-import>
+  </div>
+
+  <div style="position: relative; height: 56px; display: flex; align-items: center; justify-content: center">
+    <a href="Main.dc.html" aria-label="뒤로" style="position: absolute; left: 8px; top: 6px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F6F2EA; text-decoration: none">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+    </a>
+    <span style="font-family: 'Jua', sans-serif; font-size: 17px">산타 우편</span>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; top: 376px; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; flex-direction: column; gap: 8px; text-align: center">
+      <h1 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 26px; line-height: 1.3">편지함을 만들려면<br>카카오 로그인이 필요해요</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: rgba(246,242,234,0.86)">로그인하면 내 편지함을 언제든 다시 열 수 있어요</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; background: rgba(19,48,107,0.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(246,242,234,0.16); display: flex; align-items: center; justify-content: space-between; gap: 12px">
+        <span style="font-size: 14px; color: rgba(246,242,234,0.84)">만들 편지함</span>
+        <span style="font-family: 'Jua', sans-serif; font-size: 16px">겨울감자님의 편지함</span>
+      </div>
+      <a href="Created.dc.html" aria-label="카카오 로그인" style="display: block; border-radius: 12px; text-decoration: none">
+        <div data-picture-slot="contain" style="width: 100%; height: 52px; box-sizing: border-box; border-radius: 12px; background: #FEE500; color: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; font-size: 16px; font-weight: 600">카카오 로그인</div>
+      </a>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 24px; box-sizing: border-box; padding: 16px; border-radius: 20px; background: rgba(245,196,81,0.10); border: 1px solid rgba(245,196,81,0.35); display: flex; gap: 14px; align-items: center">
+    <div style="flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(245,196,81,0.18); display: flex; align-items: center; justify-content: center; color: #F5C451">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1Z"></path><path d="M14 7l3 3"></path></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-family: 'Jua', sans-serif; font-size: 17px; color: #F5C451">편지 쓰기는 로그인 없이도 돼요</span>
+      <span style="font-size: 14px; line-height: 1.5; color: rgba(246,242,234,0.84)">편지함 링크를 받은 친구는 게스트로 바로 쓸 수 있어요</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

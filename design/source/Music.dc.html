@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>오르골 음악</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+  <sc-if value="{{isPicker}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div role="radiogroup" aria-label="오르골 곡 고르기" style="margin: 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{songs}}" as="s" hint-placeholder-count="4">
+          <button type="button" role="radio" aria-checked="{{s.on}}" onClick="{{s.pick}}" style="height: 104px; box-sizing: border-box; padding: 12px; border-radius: 20px; border: {{s.border}}; background: {{s.bg}}; color: #F6F2EA; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; font-family: 'Jua', sans-serif">
+            <span style="display: flex; align-items: center; justify-content: space-between">
+              <span style="width: 34px; height: 34px; border-radius: 50%; background: rgba(245,196,81,0.16); color: #F5C451; display: flex; align-items: center; justify-content: center">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{s.icon}}"></path></svg>
+              </span>
+              <sc-if value="{{s.playing}}" hint-placeholder-val="{{ false }}">
+                <span aria-hidden="true" style="height: 20px; display: flex; align-items: flex-end; gap: 3px">
+                  <span style="width: 4px; height: {{s.b0}}px; border-radius: 2px; background: #F5C451; transition: height 0.18s"></span>
+                  <span style="width: 4px; height: {{s.b1}}px; border-radius: 2px; background: #F5C451; transition: height 0.18s"></span>
+                  <span style="width: 4px; height: {{s.b2}}px; border-radius: 2px; background: #F5C451; transition: height 0.18s"></span>
+                </span>
+              </sc-if>
+              <sc-if value="{{s.idle}}" hint-placeholder-val="{{ true }}">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="{{s.mark}}" stroke="{{s.mark}}" stroke-width="2" stroke-linejoin="round"><path d="M7 5v14l12-7Z"></path></svg>
+              </sc-if>
+            </span>
+            <span style="font-size: 15px; line-height: 1.25">{{s.title}}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="box-sizing: border-box; padding: 16px 0 14px; border-radius: 20px; border: {{customBorder}}; background: {{customBg}}; display: flex; flex-direction: column; gap: 10px">
+        <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'Jua', sans-serif; font-size: 17px">직접 멜로디 만들기</span>
+          <span style="font-size: 14px; line-height: 1.5; color: rgba(246,242,234,0.8)">건반을 눌러 16음까지 적으면 내 오르골이 돼요</span>
+        </div>
+        <div role="group" aria-label="미니 건반 8음" style="display: flex; justify-content: center; gap: 1px">
+          <sc-for list="{{keys}}" as="k" hint-placeholder-count="8">
+            <button type="button" aria-label="{{k.aria}}" onClick="{{k.hit}}" style="width: 44px; height: 76px; box-sizing: border-box; padding: 0 0 8px; border: none; border-radius: 6px 6px 12px 12px; background: {{k.bg}}; color: #081226; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; box-shadow: inset 0 -5px 0 rgba(8,18,38,0.16); transition: background 0.15s">{{k.label}}</button>
+          </sc-for>
+        </div>
+        <div aria-label="{{notesAria}}" role="img" style="margin: 0 16px; height: 40px; border-radius: 12px; background: rgba(8,18,38,0.55); display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); align-items: stretch; padding: 0 6px">
+          <sc-for list="{{slots}}" as="n" hint-placeholder-count="16">
+            <span style="position: relative; border-left: 1px solid rgba(246,242,234,0.07)">
+              <span style="position: absolute; left: 50%; top: {{n.y}}px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: {{n.c}}"></span>
+            </span>
+          </sc-for>
+        </div>
+        <div style="padding: 0 16px; display: flex; gap: 8px">
+          <button type="button" onClick="{{playCustom}}" style="flex: 1; height: 44px; border-radius: 14px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.55); color: #F6F2EA; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; opacity: {{customOp}}">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="{{customIcon}}"></path></svg>
+            {{customPlayLabel}}
+          </button>
+          <button type="button" onClick="{{clearCustom}}" style="flex: 1; height: 44px; border-radius: 14px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.55); color: #F6F2EA; font-family: 'Jua', sans-serif; font-size: 15px; cursor: pointer; opacity: {{customOp}}">멜로디 지우기</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isBar}}" hint-placeholder-val="{{ false }}">
+    <div style="height: 64px; box-sizing: border-box; padding: 0 16px 0 10px; border-radius: 20px; background: rgba(19,48,107,0.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(246,242,234,0.16); display: flex; align-items: center; gap: 10px">
+      <button type="button" aria-label="{{toggleAria}}" onClick="{{toggle}}" style="flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #F5C451; background: rgba(245,196,81,0.14); color: #F5C451; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="{{barIcon}}"></path></svg>
+      </button>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-family: 'Jua', sans-serif; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{barTitle}}</span>
+        <span style="font-size: 13px; color: rgba(246,242,234,0.78)">{{barSub}}</span>
+      </div>
+      <span aria-hidden="true" style="flex: none; height: 22px; display: flex; align-items: flex-end; gap: 3px; opacity: {{barsOp}}">
+        <span style="width: 4px; height: {{b0}}px; border-radius: 2px; background: #F5C451; transition: height 0.18s"></span>
+        <span style="width: 4px; height: {{b1}}px; border-radius: 2px; background: #F5C451; transition: height 0.18s"></span>
+        <span style="width: 4px; height: {{b2}}px; border-radius: 2px; background: #F5C451; transition: height 0.18s"></span>
+        <span style="width: 4px; height: {{b3}}px; border-radius: 2px; background: #F5C451; transition: height 0.18s"></span>
+      </span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["picker","bar"],"default":"picker"},"song":{"editor":"enum","options":["saved","jingle","silent","joy","wish","custom"],"default":"saved"},"playing":{"editor":"boolean","default":false},"silent":{"editor":"boolean","default":false},"width":{"editor":"int","default":342},"$preview":{"width":366,"height":520}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    props = props || {};
+    this.SONGS = {
+      jingle: { title: '징글벨', tempo: 0.25, icon: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', notes: [[76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4], [77, 1], [77, 1], [77, 1.5], [77, 0.5], [77, 1], [76, 1], [76, 1], [76, 0.5], [76, 0.5], [76, 1], [74, 1], [74, 1], [76, 1], [74, 2], [79, 2]] },
+      silent: { title: '고요한 밤', tempo: 0.42, icon: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z', notes: [[79, 1.5], [81, 0.5], [79, 1], [76, 3], [79, 1.5], [81, 0.5], [79, 1], [76, 3], [86, 2], [86, 1], [83, 3], [84, 2], [84, 1], [79, 3]] },
+      joy: { title: '기쁘다 구주 오셨네', tempo: 0.21, icon: 'M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8Z', notes: [[84, 2], [83, 1.5], [81, 0.5], [79, 3], [77, 1], [76, 2], [74, 2], [72, 3], [79, 1], [81, 3], [81, 1], [83, 3], [83, 1], [84, 4]] },
+      wish: { title: 'We Wish You a Merry Christmas', tempo: 0.3, icon: 'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z', notes: [[74, 1], [79, 1], [79, 0.5], [81, 0.5], [79, 0.5], [78, 0.5], [76, 1], [76, 1], [76, 1], [81, 1], [81, 0.5], [83, 0.5], [81, 0.5], [79, 0.5], [78, 1], [74, 1], [74, 1], [83, 1], [83, 0.5], [84, 0.5], [83, 0.5], [81, 0.5], [79, 1], [76, 1], [74, 0.5], [74, 0.5], [76, 1], [81, 1], [78, 1], [79, 3]] }
+    };
+    this.KEYS = [[72, '도'], [74, '레'], [76, '미'], [77, '파'], [79, '솔'], [81, '라'], [83, '시'], [84, '도']];
+    let sel = 'silent', custom = [];
+    try { sel = window.localStorage.getItem('santa-post-song') || sel; custom = JSON.parse(window.localStorage.getItem('santa-post-melody') || '[]') || []; } catch (e) {}
+    if (!Array.isArray(custom)) custom = [];
+    if (sel === 'custom' && !custom.length) sel = 'silent';
+    const ps = props.song;
+    if (ps && ps !== 'saved' && (this.SONGS[ps] || ps === 'custom')) sel = ps;
+    this.state = { sel: sel, custom: custom.slice(0, 16), playing: null, beat: 0, hit: -1 };
+    this.toggle = () => { if (this.state.playing) this.stop(); else this.play(this.state.sel); };
+    this.playCustom = () => { if (!this.state.custom.length) return; if (this.state.playing === 'custom') this.stop(); else { this.select('custom'); this.play('custom'); } };
+    this.clearCustom = () => { this.stop(); const sel = this.state.sel === 'custom' ? 'silent' : this.state.sel; this.setState({ custom: [], sel: sel }); this.save(sel, []); };
+  }
+  bool(v, d) { return (v === undefined || v === null || v === '') ? d : !(v === false || v === 'false' || v === 0 || v === '0'); }
+  componentDidMount() { if (this.bool(this.props.playing, false)) this.play(this.state.sel); }
+  componentDidUpdate(pp) {
+    const a = this.bool(pp.playing, false), b = this.bool(this.props.playing, false);
+    if (a !== b) { if (b) this.play(this.state.sel); else this.stop(); }
+  }
+  componentWillUnmount() { this.dead = true; clearTimeout(this.timer); clearTimeout(this.hitT); try { if (this._ac) this._ac.close(); } catch (e) {} }
+
+  save(sel, custom) { try { window.localStorage.setItem('santa-post-song', sel); window.localStorage.setItem('santa-post-melody', JSON.stringify(custom)); } catch (e) {} }
+  select(id) { this.setState({ sel: id }); this.save(id, this.state.custom); }
+  seq(id) { if (id === 'custom') return { tempo: 0.34, notes: this.state.custom.map((m) => [m, 1]) }; return this.SONGS[id] || this.SONGS.silent; }
+  ac() {
+    if (!this._ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { this._ac = new A(); } catch (e) { return null; } }
+    if (this._ac.state === 'suspended') { try { this._ac.resume().catch(() => {}); } catch (e) {} }
+    return this._ac;
+  }
+  ping(midi, dur) {
+    if (this.bool(this.props.silent, false)) return;
+    const ac = this.ac(); if (!ac) return;
+    const t = ac.currentTime + 0.01, f = 440 * Math.pow(2, (midi - 69) / 12);
+    [[1, 0.22], [2, 0.06], [3.01, 0.035]].forEach((q) => {
+      const o = ac.createOscillator(), g = ac.createGain(), d = dur / q[0];
+      o.type = 'sine'; o.frequency.value = f * q[0];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(q[1], t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.05);
+    });
+  }
+  play(id) {
+    clearTimeout(this.timer);
+    const s = this.seq(id); if (!s.notes.length) { this.setState({ playing: null }); return; }
+    let i = 0;
+    const step = () => {
+      if (this.dead) return;
+      const n = s.notes[i % s.notes.length];
+      this.ping(n[0], 1.5); this.beat = (this.beat || 0) + 1; this.setState({ beat: this.beat });
+      i++;
+      this.timer = setTimeout(step, n[1] * s.tempo * 1000 + (i % s.notes.length === 0 ? 900 : 0));
+    };
+    this.setState({ playing: id }); step();
+  }
+  stop() { clearTimeout(this.timer); this.setState({ playing: null }); }
+
+  renderVals() {
+    const st = this.state, mode = this.props.mode ?? 'picker';
+    const w = parseFloat(this.props.width ?? (mode === 'picker' ? 366 : 342)) || 342;
+    const on = 'rgba(245,196,81,0.13)', off = 'rgba(19,48,107,0.45)', bOn = '1.5px solid #F5C451', bOff = '1px solid rgba(246,242,234,0.16)';
+    const songs = Object.keys(this.SONGS).map((id) => {
+      const s = this.SONGS[id], sel = st.sel === id, playing = st.playing === id;
+      return { title: s.title, icon: s.icon, on: sel, playing: playing, idle: !playing, mark: sel ? '#F5C451' : 'rgba(246,242,234,0.55)', border: sel ? bOn : bOff, bg: sel ? on : off,
+        pick: () => { this.select(id); if (playing) this.stop(); else this.play(id); } };
+    });
+    const keys = this.KEYS.map((k, i) => ({ label: k[1], aria: k[1] + (i === 7 ? ' (높은 음)' : ''), bg: st.hit === i ? '#F5C451' : '#F6F2EA',
+      hit: () => {
+        if (st.playing) this.stop();
+        this.ping(k[0], 1.5);
+        const custom = st.custom.length < 16 ? st.custom.concat([k[0]]) : st.custom;
+        this.setState({ custom: custom, sel: 'custom', hit: i }); this.save('custom', custom);
+        clearTimeout(this.hitT); this.hitT = setTimeout(() => { if (!this.dead) this.setState({ hit: -1 }); }, 180);
+      } }));
+    const slots = []; for (let i = 0; i < 16; i++) { const m = st.custom[i]; const idx = this.KEYS.findIndex((k) => k[0] === m); slots.push({ y: m === undefined ? 16 : 27 - idx * 3.2, c: m === undefined ? 'rgba(246,242,234,0.14)' : '#F5C451' }); }
+    const has = st.custom.length > 0, cSel = st.sel === 'custom', cPlay = st.playing === 'custom';
+    const title = st.sel === 'custom' ? '직접 만든 멜로디' : (this.SONGS[st.sel] || this.SONGS.silent).title;
+    const bar = (k) => (st.playing ? 6 + ((st.beat * 7 + k * 5) % 4) * 5 : 6);
+    songs.forEach((q) => { q.b0 = bar(0); q.b1 = bar(1); q.b2 = bar(2); });
+    const PLAY = 'M7 5v14l12-7Z', PAUSE = 'M7 5h4v14H7zM13 5h4v14h-4z';
+    return {
+      w: w, isPicker: mode === 'picker', isBar: mode === 'bar', songs: songs, keys: keys, slots: slots,
+      notesAria: has ? '적은 멜로디 ' + st.custom.length + '음' : '아직 적은 음이 없어요',
+      customBorder: cSel ? bOn : bOff, customBg: cSel ? on : off, customOp: has ? 1 : 0.45,
+      playCustom: this.playCustom, clearCustom: this.clearCustom, customPlayLabel: cPlay ? '멈추기' : '들어보기', customIcon: cPlay ? PAUSE : PLAY,
+      toggle: this.toggle, toggleAria: st.playing ? '음악 멈추기' : '음악 재생', barIcon: st.playing ? PAUSE : PLAY,
+      barTitle: title, barSub: st.playing ? '오르골 · 재생 중' : '오르골 · 멈춤', barsOp: st.playing ? 1 : 0.35,
+      b0: bar(0), b1: bar(1), b2: bar(2), b3: bar(3)
+    };
+  }
+}
+</script>
+</body>
+</html>

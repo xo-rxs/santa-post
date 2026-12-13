@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>산타 우편 · 편지 쓰기</title>
+<script src="./support.js"></script>
+<script src="/_blob/948fff1abfdc279e223fad8e9eef1428"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0;background:#081226}
+a{color:#F5C451}a:hover{color:#FFD97A}
+input::placeholder{color:rgba(246,242,234,.5)}
+input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1720px; overflow: hidden; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+  <div style="position: absolute; inset: 0; pointer-events: none">
+    <dc-import name="Snow" width="390" height="1720" count="60" hint-size="390px,1720px"></dc-import>
+  </div>
+
+  <div style="position: relative; height: 56px; display: flex; align-items: center; justify-content: center">
+    <h1 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 20px">겨울감자님에게 편지 쓰기</h1>
+  </div>
+  <p style="position: relative; margin: 0 24px 14px; font-size: 15px; line-height: 1.5; text-align: center; color: rgba(246,242,234,0.86)">손가락으로 창문을 닦아 마음을 적어보세요</p>
+
+  <div style="position: relative; padding: 0 24px 32px; display: flex; flex-direction: column; gap: 28px">
+    <dc-import name="FogWindow" mode="write" preset="{{preset}}" width="342" height="430" hint-size="342px,498px"></dc-import>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 18px; line-height: 1.3">보내는 이름</h2>
+      <div role="group" aria-label="보내는 이름 방식" style="height: 52px; box-sizing: border-box; padding: 4px; display: flex; border-radius: 16px; background: rgba(246,242,234,0.07); border: 1px solid rgba(246,242,234,0.2)">
+        <button type="button" aria-pressed="{{anonOn}}" onClick="{{setAnon}}" style="flex: 1; height: 44px; border: none; border-radius: 12px; background: {{anonBg}}; color: {{anonFg}}; font-family: 'Jua', sans-serif; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11c3-6 15-6 18 0"></path><path d="M3 11c1.5 5 5 6 7 3.5 1-1.2 3-1.2 4 0 2 2.500 5.500 1.500 7-3.500"></path></svg>
+          익명
+        </button>
+        <button type="button" aria-pressed="{{nickOn}}" onClick="{{setNick}}" style="flex: 1; height: 44px; border: none; border-radius: 12px; background: {{nickBg}}; color: {{nickFg}}; font-family: 'Jua', sans-serif; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4.500 4-6 8-6s7 1.500 8 6"></path></svg>
+          닉네임
+        </button>
+      </div>
+      <sc-if value="{{nickOn}}" hint-placeholder-val="{{ false }}">
+        <input type="text" aria-label="보내는 닉네임" maxlength="12" placeholder="예: 눈사람 장인" value="{{nick}}" onChange="{{onNick}}" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(246,242,234,0.28); background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px">
+      </sc-if>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 18px; line-height: 1.3">정체 힌트 3개</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 1.5; color: rgba(246,242,234,0.8)">받는 사람이 이 힌트로 나를 추리해요</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="position: relative">
+          <label for="hint1" style="position: absolute; left: 12px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: rgba(245,196,81,0.18); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center; justify-content: center">1</label>
+          <input id="hint1" type="text" aria-label="힌트 1" maxlength="20" placeholder="예: 같은 반" value="{{h1}}" onChange="{{onH1}}" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 16px 0 52px; border-radius: 14px; border: 1px solid rgba(246,242,234,0.28); background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px">
+        </div>
+        <div style="position: relative">
+          <label for="hint2" style="position: absolute; left: 12px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: rgba(245,196,81,0.18); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center; justify-content: center">2</label>
+          <input id="hint2" type="text" aria-label="힌트 2" maxlength="20" placeholder="예: 안경 씀" value="{{h2}}" onChange="{{onH2}}" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 16px 0 52px; border-radius: 14px; border: 1px solid rgba(246,242,234,0.28); background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px">
+        </div>
+        <div style="position: relative">
+          <label for="hint3" style="position: absolute; left: 12px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: rgba(245,196,81,0.18); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center; justify-content: center">3</label>
+          <input id="hint3" type="text" aria-label="힌트 3" maxlength="20" placeholder="예: 매일 아침 인사하는 사이" value="{{h3}}" onChange="{{onH3}}" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 16px 0 52px; border-radius: 14px; border: 1px solid rgba(246,242,234,0.28); background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px">
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 18px; line-height: 1.3">음악 고르기</h2>
+      <div style="margin: 0 -12px">
+        <dc-import name="Music" mode="picker" song="{{song}}" width="366" hint-size="366px,497px"></dc-import>
+      </div>
+    </section>
+
+    <a href="Sent.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"></path><path d="m21 3-7 18-4-7-7-4Z"></path></svg>
+      북극 우체국으로 보내기
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"preset":{"editor":"enum","options":["empty","written"],"default":"empty"},"filled":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    props = props || {};
+    const f = props.filled === true || props.filled === 'true';
+    this.state = { anon: !f, nick: f ? '눈사람 장인' : '', h1: f ? '같은 반' : '', h2: f ? '안경 씀' : '', h3: f ? '매일 아침 인사하는 사이' : '' };
+    this.setAnon = () => this.setState({ anon: true });
+    this.setNick = () => this.setState({ anon: false });
+    this.onNick = (e) => this.setState({ nick: e.target.value });
+    this.onH1 = (e) => this.setState({ h1: e.target.value });
+    this.onH2 = (e) => this.setState({ h2: e.target.value });
+    this.onH3 = (e) => this.setState({ h3: e.target.value });
+  }
+  renderVals() {
+    const s = this.state, on = '#F6F2EA', onFg = '#081226', offFg = '#F6F2EA';
+    const f = this.props.filled === true || this.props.filled === 'true';
+    return {
+      preset: this.props.preset ?? 'empty', song: f ? 'silent' : 'saved',
+      anonOn: s.anon, nickOn: !s.anon,
+      anonBg: s.anon ? on : 'transparent', anonFg: s.anon ? onFg : offFg, nickBg: s.anon ? 'transparent' : on, nickFg: s.anon ? offFg : onFg,
+      setAnon: this.setAnon, setNick: this.setNick, nick: s.nick, onNick: this.onNick,
+      h1: s.h1, h2: s.h2, h3: s.h3, onH1: this.onH1, onH2: this.onH2, onH3: this.onH3
+    };
+  }
+}
+</script>
+</body>
+</html>

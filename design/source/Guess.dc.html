@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>산타 우편 · 정체 추리</title>
+<script src="./support.js"></script>
+<script src="/_blob/948fff1abfdc279e223fad8e9eef1428"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0;background:#081226}
+a{color:#F5C451}a:hover{color:#FFD97A}
+input::placeholder{color:rgba(246,242,234,.5)}
+input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+  <div style="position: absolute; inset: 0; pointer-events: none">
+    <dc-import name="Snow" width="390" height="844" count="{{snowCount}}" gold="{{snowGold}}" burst="{{burst}}" hint-size="390px,844px"></dc-import>
+  </div>
+
+  <div style="position: relative; height: 56px; display: flex; align-items: center; justify-content: center">
+    <a href="Read.dc.html" aria-label="편지로 돌아가기" style="position: absolute; left: 8px; top: 6px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F6F2EA; text-decoration: none">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 19px">보낸 산타 맞혀보기</h1>
+  </div>
+
+  <sc-if value="{{isGuessing}}" hint-placeholder-val="{{ true }}">
+    <div style="position: relative; padding: 12px 24px 0; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: center; gap: 16px">
+        <div style="flex: none">
+          <dc-import name="FogWindow" mode="thumb" stage="refog" use-saved="{{ true }}" width="84" height="106" hint-size="84px,106px"></dc-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 23px; line-height: 1.3">이 편지를 쓴 산타는<br>누구일까요?</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: rgba(246,242,234,0.84)">힌트 3개를 보고 세 번 안에 맞혀보세요</p>
+        </div>
+      </div>
+
+      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+        <li style="height: 54px; box-sizing: border-box; padding: 0 16px 0 12px; border-radius: 20px; background: rgba(19,48,107,0.5); border: 1px solid rgba(246,242,234,0.16); display: flex; align-items: center; gap: 12px">
+          <span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(245,196,81,0.18); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center; justify-content: center">1</span>
+          <span style="font-family: 'Jua', sans-serif; font-size: 17px">같은 반</span>
+        </li>
+        <li style="height: 54px; box-sizing: border-box; padding: 0 16px 0 12px; border-radius: 20px; background: rgba(19,48,107,0.5); border: 1px solid rgba(246,242,234,0.16); display: flex; align-items: center; gap: 12px">
+          <span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(245,196,81,0.18); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center; justify-content: center">2</span>
+          <span style="font-family: 'Jua', sans-serif; font-size: 17px">안경 씀</span>
+        </li>
+        <li style="height: 54px; box-sizing: border-box; padding: 0 16px 0 12px; border-radius: 20px; background: rgba(19,48,107,0.5); border: 1px solid rgba(246,242,234,0.16); display: flex; align-items: center; gap: 12px">
+          <span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(245,196,81,0.18); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 15px; display: flex; align-items: center; justify-content: center">3</span>
+          <span style="font-family: 'Jua', sans-serif; font-size: 17px">매일 아침 인사하는 사이</span>
+        </li>
+      </ol>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <label for="guess" style="font-family: 'Jua', sans-serif; font-size: 17px">산타의 이름</label>
+          <span role="img" aria-label="{{livesAria}}" style="display: flex; align-items: center; gap: 6px">
+            <span aria-hidden="true" style="font-size: 14px; color: rgba(246,242,234,0.84)">남은 기회</span>
+            <sc-for list="{{hearts}}" as="h" hint-placeholder-count="3">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="{{h.fill}}" stroke="{{h.stroke}}" stroke-width="2" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.700c0 5.600-7.500 10.200-7.500 10.200Z"></path></svg>
+            </sc-for>
+          </span>
+        </div>
+        <input id="guess" type="text" maxlength="12" placeholder="이름이나 닉네임을 적어보세요" value="{{name}}" onChange="{{onName}}" onKeyDown="{{onKey}}" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: {{inputBorder}}; background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px">
+        <p role="status" style="margin: 0; min-height: 21px; font-size: 14px; line-height: 1.5; color: #FFB3B6">{{feedback}}</p>
+      </div>
+
+      <button type="button" onClick="{{check}}" style="height: 56px; border: none; border-radius: 16px; background: #E5484D; color: #FFFFFF; font-family: 'Jua', sans-serif; font-size: 19px; cursor: pointer; box-shadow: 0 8px 22px rgba(229,72,77,0.32); opacity: {{checkOp}}">정답 확인</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isCorrect}}" hint-placeholder-val="{{ false }}">
+    <div style="position: relative; padding: 0 24px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+      <div aria-hidden="true" style="position: absolute; left: 15px; top: 20px; width: 360px; height: 320px; background: radial-gradient(closest-side, rgba(245,196,81,0.2), rgba(245,196,81,0))"></div>
+      <div style="position: relative">
+        <dc-import name="Scene3D" scene="santa" variant="reveal" width="300" height="320" hint-size="300px,320px"></dc-import>
+      </div>
+      <div style="position: relative; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-family: 'Jua', sans-serif; font-size: 17px; letter-spacing: 0.08em; color: #F5C451">정답이에요!</p>
+        <p style="margin: 0; font-size: 16px; color: rgba(246,242,234,0.86)">이 편지를 보낸 산타는</p>
+        <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 42px; line-height: 1.2; color: #F5C451">눈사람 장인</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: rgba(246,242,234,0.86)">{{winLine}}</p>
+      </div>
+      <div style="position: relative; align-self: stretch; display: flex; flex-direction: column; gap: 10px">
+        <a href="Read.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">다음 편지 열기</a>
+        <a href="Inbox.dc.html" style="height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 17px">내 편지함으로</a>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isFail}}" hint-placeholder-val="{{ false }}">
+    <div style="position: relative; padding: 0 24px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+      <dc-import name="Scene3D" scene="santa" variant="secret" width="300" height="320" hint-size="300px,320px"></dc-import>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+        <span role="img" aria-label="남은 기회 없음" style="display: flex; gap: 6px">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(246,242,234,0.5)" stroke-width="2" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.700c0 5.600-7.500 10.200-7.500 10.200Z"></path></svg>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(246,242,234,0.5)" stroke-width="2" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.700c0 5.600-7.500 10.200-7.500 10.200Z"></path></svg>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(246,242,234,0.5)" stroke-width="2" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.700c0 5.600-7.500 10.200-7.500 10.200Z"></path></svg>
+        </span>
+        <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 28px; line-height: 1.3">이 산타는<br>영원히 비밀이에요</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: rgba(246,242,234,0.86)">기회 세 번을 모두 썼어요.<br>누군지는 몰라도 마음은 잘 도착했어요</p>
+      </div>
+      <div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px">
+        <a href="Inbox.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">내 편지함으로</a>
+        <a href="Read.dc.html" style="height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 17px">편지 다시 보기</a>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"initial":{"editor":"enum","options":["guessing","correct","fail"],"default":"guessing"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    props = props || {};
+    const init = props.initial ?? 'guessing';
+    this.ANSWER = '눈사람 장인';
+    this.state = { phase: init, lives: 3, name: '', wrong: '', burst: init === 'correct' ? 1 : 0 };
+    this.onName = (e) => this.setState({ name: e.target.value, wrong: '' });
+    this.onKey = (e) => { if (e.key === 'Enter') this.check(); };
+    this.check = () => {
+      const norm = (v) => String(v).replace(/\s+/g, '').toLowerCase();
+      const guess = norm(this.state.name);
+      if (!guess) { this.setState({ wrong: '이름을 먼저 적어주세요' }); return; }
+      if (guess === norm(this.ANSWER)) { this.setState({ phase: 'correct', burst: this.state.burst + 1 }); this.celebrate(); return; }
+      const lives = this.state.lives - 1;
+      if (lives <= 0) this.setState({ phase: 'fail', lives: 0 });
+      else this.setState({ lives: lives, wrong: '아쉬워요, 그 산타가 아니에요. 기회가 ' + lives + '번 남았어요', name: '' });
+    };
+  }
+  componentDidMount() { if (this.state.phase === 'correct') this.celebrate(); }
+  componentWillUnmount() { clearInterval(this.party); }
+  celebrate() { clearInterval(this.party); this.party = setInterval(() => this.setState({ burst: this.state.burst + 1 }), 4200); }
+  renderVals() {
+    const s = this.state, correct = s.phase === 'correct';
+    const hearts = [0, 1, 2].map((i) => (i < s.lives ? { fill: '#E5484D', stroke: '#E5484D' } : { fill: 'none', stroke: 'rgba(246,242,234,0.5)' }));
+    const used = 3 - s.lives + 1;
+    return {
+      isGuessing: s.phase === 'guessing', isCorrect: correct, isFail: s.phase === 'fail',
+      snowCount: correct ? 110 : 45, snowGold: correct ? 0.3 : 0, burst: s.burst,
+      hearts: hearts, livesAria: '남은 기회 ' + s.lives + '번', name: s.name, onName: this.onName, onKey: this.onKey, check: this.check,
+      feedback: s.wrong, inputBorder: s.wrong ? '1.5px solid #E5484D' : '1px solid rgba(246,242,234,0.28)', checkOp: s.name.trim() ? 1 : 0.6,
+      winLine: (used === 1 ? '한 번에' : used + '번 만에') + ' 맞혔어요. 이제 편지함에 이름이 보여요'
+    };
+  }
+}
+</script>
+</body>
+</html>

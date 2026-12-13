@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>산타 우편 · 비행 중</title>
+<script src="./support.js"></script>
+<script src="/_blob/948fff1abfdc279e223fad8e9eef1428"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0;background:#081226}
+a{color:#F5C451}a:hover{color:#FFD97A}
+a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+  <div style="position: absolute; left: 0; top: 0">
+    <dc-import name="Scene3D" scene="globe" mode="flight" progress="{{progress}}" follow="{{follow}}" width="390" height="560" hint-size="390px,560px"></dc-import>
+  </div>
+  <div style="position: absolute; inset: 0; pointer-events: none">
+    <dc-import name="Snow" width="390" height="844" count="45" hint-size="390px,844px"></dc-import>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 16px; height: 32px; padding: 0 14px; border-radius: 16px; background: rgba(8,18,38,0.72); border: 1px solid rgba(229,72,77,0.7); color: #FFC9CB; font-family: 'Jua', sans-serif; font-size: 14px; display: flex; align-items: center; gap: 6px">
+    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 3px rgba(229,72,77,0.3)"></span>
+    {{status}}
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 16px; box-sizing: border-box; padding: 20px; border-radius: 20px; background: rgba(19,48,107,0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(246,242,234,0.16); display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; font-family: 'Jua', sans-serif; font-size: 14px; color: rgba(246,242,234,0.86)">
+        <span>북극 우체국</span>
+        <span>우리 집</span>
+      </div>
+      <div role="progressbar" aria-label="배달 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}" style="position: relative; height: 12px; border-radius: 6px; background: rgba(8,18,38,0.7); border: 1px solid rgba(246,242,234,0.14)">
+        <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{percent}}%; border-radius: 6px; background: linear-gradient(90deg, #F5C451, #E5484D)"></div>
+        <div aria-hidden="true" style="position: absolute; top: 50%; left: {{percent}}%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #F6F2EA; border: 3px solid #E5484D; box-sizing: border-box"></div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; color: rgba(246,242,234,0.84)">남은 거리</span>
+        <span style="font-family: 'Jua', sans-serif; font-size: 28px; line-height: 1.2; color: #F5C451; font-variant-numeric: tabular-nums; white-space: nowrap">{{distance}}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; color: rgba(246,242,234,0.84)">도착까지</span>
+        <span role="timer" style="font-family: 'Jua', sans-serif; font-size: 28px; line-height: 1.2; color: #F5C451; font-variant-numeric: tabular-nums; white-space: nowrap">{{eta}}</span>
+      </div>
+    </div>
+
+    <div role="group" aria-label="지구본 시점" style="height: 52px; box-sizing: border-box; padding: 4px; display: flex; border-radius: 16px; background: rgba(8,18,38,0.5); border: 1px solid rgba(246,242,234,0.2)">
+      <button type="button" aria-pressed="{{followOn}}" onClick="{{setFollow}}" style="flex: 1; height: 44px; border: none; border-radius: 12px; background: {{followBg}}; color: {{followFg}}; font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer">썰매 따라가기</button>
+      <button type="button" aria-pressed="{{freeOn}}" onClick="{{setFree}}" style="flex: 1; height: 44px; border: none; border-radius: 12px; background: {{freeBg}}; color: {{freeFg}}; font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer">자유 시점</button>
+    </div>
+
+    <sc-if value="{{arrived}}" hint-placeholder-val="{{ false }}">
+      <a href="Arrived.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px">굴뚝 도착 보기</a>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.TOTAL = 5843; this.START = 3682; this.SECS = 25;
+    this.state = { left: this.SECS, follow: true };
+    this.setFollow = () => this.setState({ follow: true });
+    this.setFree = () => this.setState({ follow: false });
+  }
+  componentDidMount() {
+    this.t0 = performance.now();
+    this.timer = setInterval(() => {
+      const el = (performance.now() - this.t0) / 1000;
+      if (el > this.SECS + 12) { this.t0 = performance.now(); this.setState({ left: this.SECS }); return; }
+      this.setState({ left: Math.max(0, this.SECS - el) });
+    }, 200);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const s = this.state, on = '#F6F2EA', onFg = '#081226', offFg = '#F6F2EA';
+    const km = Math.round(this.START * s.left / this.SECS);
+    const progress = 1 - km / this.TOTAL;
+    const secs = Math.ceil(s.left), arrived = s.left <= 0;
+    return {
+      progress: progress, percent: Math.round(progress * 100), follow: s.follow,
+      distance: km.toLocaleString('en-US') + 'km', eta: Math.floor(secs / 60) + '분 ' + secs + '초',
+      status: arrived ? '굴뚝 도착' : '비행 중 · 자정 출발',
+      followOn: s.follow, freeOn: !s.follow, setFollow: this.setFollow, setFree: this.setFree,
+      followBg: s.follow ? on : 'transparent', followFg: s.follow ? onFg : offFg, freeBg: s.follow ? 'transparent' : on, freeFg: s.follow ? offFg : onFg,
+      arrived: arrived
+    };
+  }
+}
+</script>
+</body>
+</html>

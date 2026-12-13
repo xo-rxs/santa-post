@@ -1,0 +1,246 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-13T11:30:00Z"
+ },
+ "title": "산타 우편",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "01 랜딩",
+   "is_interactive": true
+  },
+  "Login.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "01-1 카카오 로그인",
+   "is_interactive": true
+  },
+  "Created.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "02 편지함 생성 완료",
+   "is_interactive": true
+  },
+  "Write.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 1720,
+   "title": "03 편지 쓰기 · 빈 창문",
+   "is_interactive": true
+  },
+  "WriteFilled.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 1720,
+   "title": "03 편지 쓰기 · 손글씨 쓴 창문",
+   "is_interactive": true
+  },
+  "Sent.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "04 보내기 완료",
+   "is_interactive": true
+  },
+  "Location.dc.html": {
+   "x": 0,
+   "y": 2180,
+   "w": 390,
+   "h": 844,
+   "title": "05 위치 요청",
+   "is_interactive": true
+  },
+  "Loading.dc.html": {
+   "x": 470,
+   "y": 2180,
+   "w": 390,
+   "h": 844,
+   "title": "06 북극 적재 중",
+   "is_interactive": true
+  },
+  "Flight.dc.html": {
+   "x": 940,
+   "y": 2180,
+   "w": 390,
+   "h": 844,
+   "title": "07 비행 중",
+   "is_interactive": true
+  },
+  "Arrived.dc.html": {
+   "x": 1410,
+   "y": 2180,
+   "w": 390,
+   "h": 844,
+   "title": "08 굴뚝 도착",
+   "is_interactive": true
+  },
+  "Read.dc.html": {
+   "x": 0,
+   "y": 3424,
+   "w": 390,
+   "h": 844,
+   "title": "09 창문 편지 · 김 서림",
+   "is_interactive": true
+  },
+  "ReadPlaying.dc.html": {
+   "x": 470,
+   "y": 3424,
+   "w": 390,
+   "h": 844,
+   "title": "09 창문 편지 · 재생 중"
+  },
+  "ReadDone.dc.html": {
+   "x": 940,
+   "y": 3424,
+   "w": 390,
+   "h": 844,
+   "title": "09 창문 편지 · 완성"
+  },
+  "ReadRefog.dc.html": {
+   "x": 1410,
+   "y": 3424,
+   "w": 390,
+   "h": 844,
+   "title": "09 창문 편지 · 다시 김 서림"
+  },
+  "Guess.dc.html": {
+   "x": 0,
+   "y": 4668,
+   "w": 390,
+   "h": 844,
+   "title": "10 정체 추리",
+   "is_interactive": true
+  },
+  "GuessCorrect.dc.html": {
+   "x": 470,
+   "y": 4668,
+   "w": 390,
+   "h": 844,
+   "title": "10 정체 추리 · 정답"
+  },
+  "GuessFail.dc.html": {
+   "x": 940,
+   "y": 4668,
+   "w": 390,
+   "h": 844,
+   "title": "10 정체 추리 · 3번 실패"
+  },
+  "Inbox.dc.html": {
+   "x": 1410,
+   "y": 4668,
+   "w": 390,
+   "h": 844,
+   "title": "11 내 편지함",
+   "is_interactive": true
+  },
+  "FogWindow.dc.html": {
+   "x": 0,
+   "y": 5912,
+   "w": 342,
+   "h": 498,
+   "title": "부품 · 김 서린 창문",
+   "is_interactive": true
+  },
+  "Scene3D.dc.html": {
+   "x": 422,
+   "y": 5912,
+   "w": 390,
+   "h": 300,
+   "title": "부품 · 3D 장면 (썰매·지구본·마을)",
+   "is_interactive": true
+  },
+  "Snow.dc.html": {
+   "x": 892,
+   "y": 5912,
+   "w": 390,
+   "h": 300,
+   "title": "부품 · 내리는 눈"
+  },
+  "Music.dc.html": {
+   "x": 1362,
+   "y": 5912,
+   "w": 366,
+   "h": 520,
+   "title": "부품 · 오르골 음악",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Login.dc.html",
+  "Created.dc.html",
+  "Write.dc.html",
+  "WriteFilled.dc.html",
+  "Sent.dc.html",
+  "Location.dc.html",
+  "Loading.dc.html",
+  "Flight.dc.html",
+  "Arrived.dc.html",
+  "Read.dc.html",
+  "ReadPlaying.dc.html",
+  "ReadDone.dc.html",
+  "ReadRefog.dc.html",
+  "Guess.dc.html",
+  "GuessCorrect.dc.html",
+  "GuessFail.dc.html",
+  "Inbox.dc.html",
+  "FogWindow.dc.html",
+  "Scene3D.dc.html",
+  "Snow.dc.html",
+  "Music.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "1 · 보내는 사람",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "t2": {
+   "x": 0,
+   "y": 1880,
+   "text": "2 · 배달 추적 (받는 사람)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t3": {
+   "x": 0,
+   "y": 3124,
+   "text": "3 · 김 서린 창문 편지",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t4": {
+   "x": 0,
+   "y": 4368,
+   "text": "4 · 정체 추리 · 내 편지함",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t5": {
+   "x": 0,
+   "y": 5612,
+   "text": "부품",
+   "kind": "title1",
+   "maxW": 1728
+  }
+ },
+ "designSystems": []
+}
