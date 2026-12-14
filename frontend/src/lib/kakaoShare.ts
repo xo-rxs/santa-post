@@ -6,7 +6,7 @@
 //   curl -s <주소> | openssl dgst -sha384 -binary | openssl base64 -A
 //
 // 카카오 앱에 필요한 설정: [앱] > [플랫폼 키] > [JavaScript 키] > [JavaScript SDK 도메인]에 서비스 주소 등록.
-// ⚠ 실제 카카오톡으로 보내지는지는 아직 확인하지 못했다 (JavaScript 키가 있어야 한다).
+// 배포 서버에서 실제 카카오톡으로 공유되는 것을 확인했다 (2026-12-14).
 
 const SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js'
 const SDK_INTEGRITY = 'sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj'

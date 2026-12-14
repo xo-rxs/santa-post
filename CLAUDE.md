@@ -8,7 +8,7 @@
 - 화면은 백엔드 API에 연결돼 있다 (`frontend/src/api/client.ts`). 화면을 보려면 백엔드도 띄워야 한다.
 - 카카오 로그인은 배포 서버에서 태균이 동작을 확인했다 (2026-12-14). 서버에 키가 없으면 로그인 버튼이 로컬 개발용 로그인(`POST /api/auth/dev-login`)으로 동작한다. 로그인 버튼은 카카오 공식 이미지다 (`frontend/src/assets/kakao/`).
 - 시안이 2026-12-14에 크게 바뀌어 반영했다: 편지 쓰기 3단계, 짧은 글 쪽지(100자, 그림·글 중 하나는 필수), 카카오톡 공유 버튼, 지구본 화면의 유리 카드, 봉투 "+N통", 어두운 창밖 풍경. 바뀐 내용은 `docs/02-design-handoff.md`.
-- 카카오톡 공유는 서버에 `KAKAO_JS_KEY`가 있을 때만 버튼이 나온다 (`frontend/src/lib/kakaoShare.ts`). 실제 카카오톡으로 보내지는지는 확인하지 못했다. 버튼 아이콘과 메시지 문구는 임시다 (`docs/03-open-questions.md` 31·32번).
+- 카카오톡 공유는 서버에 `KAKAO_JS_KEY`가 있을 때만 버튼이 나온다 (`frontend/src/lib/kakaoShare.ts`). 배포 서버에서 태균이 공유가 되는 것을 확인했다 (2026-12-14). 버튼 아이콘과 메시지 문구는 임시다 (`docs/03-open-questions.md` 32번).
 - 화면 주소: `/` → `/login` → `/created`, `/to/:코드`(쓰기 3단계, 개발 서버에서 `?filled`를 붙이면 채워진 상태, `&step=2`·`&step=3`으로 단계 지정) → `/sent/:접수증번호`, `/location` → `/loading` → `/flight` → `/arrived`, `/inbox` → `/letters/:id` → `/letters/:id/guess`. `/inbox`·`/loading`·`/flight`·`/arrived`는 지금이 출발 전·비행 중·도착 후 중 어디인지에 따라 서로 알맞은 화면으로 보낸다. 도착한 뒤 그 기기에서 처음 오면 `/arrived`를 한 번 보여준다.
 - 썰매는 12월 25일 0시에 출발하고, 편지함마다 한 번 정해 둔 시각(출발 1~5분 뒤)에 도착한다. 편지는 도착한 뒤에만 읽을 수 있다. 비행 화면은 서버 시계를 따라 실제 시간으로 난다.
 - 배달 뒤 화면(편지함·읽기·추리)을 로컬에서 보려면 `SANTAPOST_DELIVERY_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`처럼 배달 시각을 과거로 준다. 비행 화면을 보려면 1~2분 뒤의 시각을 준다.
