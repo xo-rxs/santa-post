@@ -3,6 +3,7 @@
 
 import type { Letter } from '../components/fog/strokes'
 import type { MusicChoice } from '../components/music/songs'
+import type { Schedule } from '../lib/delivery'
 
 export type GuessStatus = 'none' | 'guessing' | 'revealed' | 'secret'
 
@@ -62,9 +63,16 @@ export type LetterSummary = {
 export type Inbox = {
   code: string
   nickname: string
+  /** 썰매가 출발하는 시각 (12월 25일 0시) */
   deliveryAt: string
-  /** 배달 시각이 지났는지. 지나기 전에는 letters가 비어 있고 count만 온다. */
+  /** 이 편지함에 썰매가 도착하는 시각 (출발 뒤 1~5분) */
+  arrivalAt: string
+  /** 서버의 지금 시각 */
+  now: string
+  /** 썰매가 도착했는지. 도착 전에는 letters가 비어 있고 count만 온다. */
   delivered: boolean
+  /** 출발·도착 시각과 서버·기기 시계 차이 (응답을 받을 때 계산) */
+  schedule: Schedule
   count: number
   letters: LetterSummary[]
 }
@@ -122,7 +130,13 @@ export const api = {
   setLocation: (lat: number, lon: number) => call<{ lat: number; lon: number }>('PUT', '/mailboxes/me/location', { lat, lon }),
   send: (code: string, body: SendRequest) => call<Receipt>('POST', `/mailboxes/${encodeURIComponent(code)}/letters`, body),
   receipt: (receiptId: string) => call<Receipt>('GET', `/receipts/${encodeURIComponent(receiptId)}`),
-  inbox: () => call<Inbox>('GET', '/inbox'),
+  inbox: async (): Promise<Inbox> => {
+    const data = await call<Omit<Inbox, 'schedule'>>('GET', '/inbox')
+    return {
+      ...data,
+      schedule: { departAt: Date.parse(data.deliveryAt), arriveAt: Date.parse(data.arrivalAt), clockOffset: Date.parse(data.now) - Date.now() },
+    }
+  },
   letter: (id: string | number) => call<LetterDetail>('GET', `/letters/${encodeURIComponent(id)}`),
   guess: (id: string | number, name: string) => call<GuessResult>('POST', `/letters/${encodeURIComponent(id)}/guesses`, { name }),
 }

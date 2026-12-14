@@ -1,21 +1,30 @@
 // 08 굴뚝 도착. 시안 design/source/Arrived.dc.html
 //
-// ⚠ "12월 25일 0시 5분"은 시안의 가짜 값이다. 도착 시각은 정해지지 않았다 (docs/03-open-questions.md 9번).
+// 위의 날짜·시각은 이 편지함에 썰매가 도착한 시각이다. 도착하기 전에 오면 편지함(→ 적재 중·비행 중)으로 보낸다.
+// 이 화면을 한 번 보면 다음부터 편지함은 바로 열린다 (arrivalSeen.ts).
 
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import Scene3D from '../components/scene3d/Scene3D'
 import { api } from '../api/client'
 import { useLoad } from '../api/useLoad'
+import { kstMinuteText } from '../lib/delivery'
 import Notice from './Notice'
+import { markArrivalSeen } from './arrivalSeen'
 import Screen from './Screen'
 import { ICON } from './icons'
 import { Envelope, Icon } from './ui'
 
 export default function Arrived() {
   const inbox = useLoad(api.inbox)
+  const arrivedCode = inbox.data?.delivered ? inbox.data.code : undefined
+  useEffect(() => {
+    if (arrivedCode) markArrivalSeen(arrivedCode)
+  }, [arrivedCode])
+
   if (inbox.error) return <Notice error={inbox.error} />
+  if (inbox.data && !inbox.data.delivered) return <Navigate to="/inbox" replace />
   const count = inbox.data?.count ?? 0
-  // 배달 전에 미리 보기로 들어오면 목록이 비어 있어 편지함(→ 적재 중)으로 간다.
   const first = inbox.data?.letters[0]
 
   return (
@@ -33,7 +42,7 @@ export default function Arrived() {
       <div className="abs col" style={{ left: 24, right: 24, top: 496, alignItems: 'center', gap: 20, textAlign: 'center' }}>
         <div className="col" style={{ gap: 4 }}>
           <p className="jua" style={{ margin: 0, fontSize: 15, letterSpacing: '0.1em', color: 'rgba(246,242,234,0.86)' }}>
-            12월 25일 0시 5분
+            {inbox.data ? kstMinuteText(inbox.data.schedule.arriveAt) : ''}
           </p>
           <h1 className="gold" style={{ fontSize: 44, lineHeight: 1.15 }}>
             굴뚝 도착!

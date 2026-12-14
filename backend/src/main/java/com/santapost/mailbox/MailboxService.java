@@ -40,7 +40,9 @@ public class MailboxService {
 			if (nickname == null || nickname.isBlank()) {
 				throw new ApiException(HttpStatus.BAD_REQUEST, "NICKNAME_REQUIRED", "닉네임을 먼저 정해주세요");
 			}
-			mailboxes.save(new Mailbox(user.getId(), newCode(), cleanNickname(nickname), clock.instant()));
+			int arrivalOffset = Mailbox.ARRIVAL_MIN_SECONDS
+					+ random.nextInt(Mailbox.ARRIVAL_MAX_SECONDS - Mailbox.ARRIVAL_MIN_SECONDS + 1);
+			mailboxes.save(new Mailbox(user.getId(), newCode(), cleanNickname(nickname), arrivalOffset, clock.instant()));
 		}
 		return user.getId();
 	}

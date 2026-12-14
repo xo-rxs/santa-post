@@ -1,6 +1,7 @@
 package com.santapost.letter;
 
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,15 +39,21 @@ class LetterService {
 		this.json = json;
 	}
 
-	private boolean delivered() {
+	/** 썰매가 출발했는지. 출발한 뒤에는 편지를 받지 않는다. */
+	private boolean departed() {
 		return !clock.instant().isBefore(props.deliveryInstant());
+	}
+
+	/** 썰매가 이 편지함에 도착했는지. 도착한 뒤에만 편지를 읽을 수 있다. */
+	private boolean arrived(Mailbox mailbox) {
+		return !clock.instant().isBefore(mailbox.arrivalAt(props.deliveryInstant()));
 	}
 
 	/** 편지 보내기. 로그인 없이 부른다. 배달 시각이 지나면 받지 않는다. */
 	@Transactional
 	Receipt send(String code, SendRequest request) {
 		Mailbox mailbox = mailboxes.findByCode(code).orElseThrow(() -> ApiException.notFound("편지함을 찾을 수 없어요"));
-		if (delivered()) {
+		if (departed()) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "CLOSED", "12월 25일 0시에 접수가 마감됐어요");
 		}
 		Music music = LetterValidator.music(request);
@@ -69,17 +76,19 @@ class LetterService {
 				json.readTree(l.getStrokes()));
 	}
 
-	/** 내 편지함. 배달 전에는 몇 통인지만 알려준다. */
+	/** 내 편지함. 썰매가 도착하기 전에는 몇 통인지만 알려준다. */
 	@Transactional(readOnly = true)
 	Inbox inbox(Long userId) {
 		Mailbox mailbox = myMailbox(userId);
-		boolean delivered = delivered();
+		boolean delivered = arrived(mailbox);
 		List<Summary> list = delivered ? letters.findByMailboxIdOrderById(mailbox.getId()).stream()
 				.map(l -> new Summary(l.getId(), l.getGuessStatus(), l.getLives(), l.getGuessTries(), revealedName(l),
 						l.getMusicSong()))
 				.toList() : List.of();
 		long count = delivered ? list.size() : letters.countByMailboxId(mailbox.getId());
-		return new Inbox(mailbox.getCode(), mailbox.getNickname(), props.deliveryAt(), delivered, count, list);
+		OffsetDateTime arrivalAt = mailbox.arrivalAt(props.deliveryInstant()).atOffset(props.deliveryAt().getOffset());
+		return new Inbox(mailbox.getCode(), mailbox.getNickname(), props.deliveryAt(), arrivalAt, clock.instant(), delivered,
+				count, list);
 	}
 
 	@Transactional(readOnly = true)
@@ -107,14 +116,14 @@ class LetterService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NO_MAILBOX", "편지함이 아직 없어요"));
 	}
 
-	/** 내 편지함의 편지이고 배달 시각이 지났을 때만 돌려준다. 남의 편지는 없는 것처럼 답한다. */
+	/** 내 편지함의 편지이고 썰매가 도착했을 때만 돌려준다. 남의 편지는 없는 것처럼 답한다. */
 	private Letter mine(Long userId, Letter letter) {
 		Mailbox mailbox = myMailbox(userId);
 		if (letter == null || !letter.getMailboxId().equals(mailbox.getId())) {
 			throw ApiException.notFound("편지를 찾을 수 없어요");
 		}
-		if (!delivered()) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "NOT_DELIVERED", "편지는 12월 25일 0시에 도착해요");
+		if (!arrived(mailbox)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "NOT_DELIVERED", "편지는 썰매가 도착하면 열 수 있어요");
 		}
 		return letter;
 	}

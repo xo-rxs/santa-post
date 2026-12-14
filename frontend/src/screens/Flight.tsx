@@ -1,54 +1,50 @@
 // 07 비행 중. 시안 design/source/Flight.dc.html
 //
-// 총 거리는 내 편지함에 저장된 위치로 계산한다 (lib/home.ts). 위치를 고르지 않았거나 로그인하지 않았으면 시안의 기본 위치를 쓴다.
-// ⚠ 진행은 아직 시안의 가짜 값이다 (전체의 63%가 남은 데서 시작해 25초 뒤 도착).
-//   실제 진행은 도착 시각(docs/03-open-questions.md 9번)이 정해져야 계산할 수 있다.
-// 시안은 캔버스에서 계속 보여주려고 도착 12초 뒤 처음으로 되감았는데, 그 되감기는 옮기지 않았다.
+// 썰매는 12월 25일 0시에 출발해 편지함마다 정해진 도착 시각(1~5분 뒤)에 맞춰 난다. 진행·남은 시간은 서버 시계를 따른다.
+// 총 거리는 내 편지함에 저장된 위치로 계산한다 (lib/home.ts).
+// 출발 전에 오면 적재 중 화면으로, 이미 도착한 뒤에 오면 편지함(→ 굴뚝 도착)으로 보낸다.
+// 보고 있는 동안 도착하면 "굴뚝 도착 보기" 버튼이 나온다.
 
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useLoad } from '../api/useLoad'
+import { useServerNow } from '../api/useServerNow'
 import Scene3D from '../components/scene3d/Scene3D'
-import { DEFAULT_HOME, flightKm, type Home } from '../lib/home'
+import { phaseAt } from '../lib/delivery'
+import { flightKm } from '../lib/home'
+import Notice from './Notice'
 import Screen from './Screen'
 
-/** 시안 값: 5,843km 중 3,682km가 남은 데서 시작한다. */
-const START_RATIO = 3682 / 5843
-const SECS = 25
-
 export default function Flight() {
-  const [left, setLeft] = useState(SECS)
   const [follow, setFollow] = useState(true)
+  const inbox = useLoad(api.inbox)
   const me = useLoad(api.me)
-  const loaded = Boolean(me.data ?? me.error)
+  const now = useServerNow(inbox.data?.schedule.clockOffset, 200)
+
+  const error = inbox.error ?? me.error
+  if (error) return <Notice error={error} />
   const mailbox = me.data?.mailbox
-  const home: Home = mailbox && mailbox.homeLat !== null && mailbox.homeLon !== null ? { lat: mailbox.homeLat, lon: mailbox.homeLon } : DEFAULT_HOME
-  const totalKm = flightKm(home)
+  if (!inbox.data || !mailbox) return <Screen snow={45}>{null}</Screen>
+  // 열었을 때 이미 도착해 있었으면 비행은 건너뛴다.
+  if (inbox.data.delivered) return <Navigate to="/inbox" replace />
+  if (mailbox.homeLat === null || mailbox.homeLon === null) return <Navigate to="/location" replace />
+  const { departAt, arriveAt } = inbox.data.schedule
+  if (phaseAt(inbox.data.schedule, now) === 'loading') return <Navigate to="/loading" replace />
 
-  useEffect(() => {
-    const t0 = performance.now()
-    const t = window.setInterval(() => {
-      const next = Math.max(0, SECS - (performance.now() - t0) / 1000)
-      setLeft(next)
-      if (next <= 0) window.clearInterval(t)
-    }, 200)
-    return () => window.clearInterval(t)
-  }, [])
-
-  const remaining = (START_RATIO * left) / SECS
-  const km = Math.round(totalKm * remaining)
-  const progress = 1 - remaining
+  const leftMs = Math.max(0, arriveAt - now)
+  const progress = 1 - leftMs / (arriveAt - departAt)
+  const km = Math.round(flightKm({ lat: mailbox.homeLat, lon: mailbox.homeLon }) * (1 - progress))
   const percent = Math.round(progress * 100)
-  const secs = Math.ceil(left)
-  const arrived = left <= 0
+  const secs = Math.ceil(leftMs / 1000)
+  const arrived = leftMs <= 0
 
   return (
     <Screen
       snow={45}
       back={
         <div className="abs" style={{ left: 0, top: 0 }}>
-          {loaded && <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} homeLat={home.lat} homeLon={home.lon} width={390} height={560} />}
+          <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} homeLat={mailbox.homeLat} homeLon={mailbox.homeLon} width={390} height={560} />
         </div>
       }
     >

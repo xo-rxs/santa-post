@@ -1,7 +1,8 @@
 // 11 내 편지함. 시안 design/source/Inbox.dc.html
 //
-// 12월 25일 0시 전에는 서버가 편지 목록을 주지 않는다. 그 전의 편지함 모습은 시안에 없어서
-// 통수와 카운트다운이 있는 "북극 적재 중" 화면으로 보낸다.
+// 썰매가 도착하기 전에는 서버가 편지 목록을 주지 않는다. 그 전의 편지함 모습은 시안에 없어서
+// 출발 전에는 "북극 적재 중", 날아오는 중에는 "비행 중" 화면으로 보낸다.
+// 도착한 뒤 이 기기에서 처음 오면 굴뚝 도착 화면을 한 번 보여준다.
 // 익명으로 보낸 편지는 추리 대상이 아니라 상태 표시가 없다.
 
 import { Link, Navigate } from 'react-router-dom'
@@ -9,6 +10,7 @@ import { api, type LetterSummary } from '../api/client'
 import { useLoad } from '../api/useLoad'
 import FogWindow from '../components/fog/FogWindow'
 import { titleOf } from '../components/music/songs'
+import { arrivalSeen } from './arrivalSeen'
 import { senderLabel } from './labels'
 import Notice from './Notice'
 import Screen from './Screen'
@@ -57,7 +59,11 @@ export default function Inbox() {
   const inbox = useLoad(api.inbox)
   if (inbox.error) return <Notice error={inbox.error} />
   if (!inbox.data) return <Screen snow={45}>{null}</Screen>
-  if (!inbox.data.delivered) return <Navigate to="/loading" replace />
+  if (!inbox.data.delivered) {
+    const serverNow = Date.parse(inbox.data.now)
+    return <Navigate to={serverNow < inbox.data.schedule.departAt ? '/loading' : '/flight'} replace />
+  }
+  if (!arrivalSeen(inbox.data.code)) return <Navigate to="/arrived" replace />
   const letters = inbox.data.letters
   const owner = inbox.data.nickname
 

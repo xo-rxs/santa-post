@@ -47,10 +47,13 @@ final class LetterDtos {
 	}
 
 	/**
-	 * @param delivered 배달 시각이 지났는지. 지나기 전에는 letters가 비어 있고 count만 온다.
+	 * @param deliveryAt 썰매가 출발하는 시각 (12월 25일 0시)
+	 * @param arrivalAt 이 편지함에 썰매가 도착하는 시각 (출발 뒤 1~5분)
+	 * @param now 서버의 지금 시각. 화면이 기기 시계 대신 이걸로 남은 시간을 센다.
+	 * @param delivered 썰매가 도착했는지. 도착 전에는 letters가 비어 있고 count만 온다.
 	 */
-	record Inbox(String code, String nickname, OffsetDateTime deliveryAt, boolean delivered, long count,
-			List<Summary> letters) {
+	record Inbox(String code, String nickname, OffsetDateTime deliveryAt, OffsetDateTime arrivalAt, Instant now,
+			boolean delivered, long count, List<Summary> letters) {
 	}
 
 	record Detail(long id, String guessStatus, int lives, int tries, String senderName, List<String> hints,

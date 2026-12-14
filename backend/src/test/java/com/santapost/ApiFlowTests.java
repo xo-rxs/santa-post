@@ -42,8 +42,10 @@ import org.springframework.web.util.UriComponentsBuilder;
 class ApiFlowTests {
 
 	static final Instant BEFORE = Instant.parse("2026-12-13T03:00:00Z");
-	/** 12월 25일 0시 1분 (KST) */
-	static final Instant AFTER = Instant.parse("2026-12-24T15:01:00Z");
+	/** 12월 25일 0시 정각 (KST). 썰매가 출발한다. */
+	static final Instant DEPARTURE = Instant.parse("2026-12-24T15:00:00Z");
+	/** 12월 25일 0시 6분 (KST). 어느 편지함이든 썰매가 도착한 뒤다. */
+	static final Instant AFTER = Instant.parse("2026-12-24T15:06:00Z");
 
 	static class MovableClock extends Clock {
 
@@ -243,7 +245,37 @@ class ApiFlowTests {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"name\":\"눈사람 장인\"}")).andExpect(status().isForbidden());
 
-		// 배달 뒤: 열리고, 새 편지는 받지 않는다.
+		// 출발한 뒤 도착하기 전(0시 30초): 아직 못 읽고, 새 편지는 이미 받지 않는다.
+		clock.now = DEPARTURE.plusSeconds(30);
+		MvcResult flying = mvc.perform(get("/api/inbox").session(owner.session()))
+			.andExpect(jsonPath("$.delivered").value(false))
+			.andExpect(jsonPath("$.count").value(1))
+			.andExpect(jsonPath("$.letters.length()").value(0))
+			.andReturn();
+		Instant arrivalAt = java.time.OffsetDateTime
+			.parse(JsonPath.<String>read(flying.getResponse().getContentAsString(), "$.arrivalAt"))
+			.toInstant();
+		assertThat(arrivalAt).isBetween(DEPARTURE.plusSeconds(60), DEPARTURE.plusSeconds(300));
+		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("NOT_DELIVERED"));
+		mvc.perform(post("/api/mailboxes/{code}/letters", owner.code()).contentType(MediaType.APPLICATION_JSON)
+			.content(letter(true, null))).andExpect(status().isForbidden());
+
+		// 도착 1초 전까지 잠겨 있고, 도착한 순간 열린다. 도착 시각은 다시 물어도 같다.
+		clock.now = arrivalAt.minusSeconds(1);
+		mvc.perform(get("/api/letters/{id}", id).session(owner.session())).andExpect(status().isForbidden());
+		clock.now = arrivalAt;
+		mvc.perform(get("/api/inbox").session(owner.session()))
+			.andExpect(jsonPath("$.delivered").value(true))
+			.andExpect(jsonPath("$.letters.length()").value(1));
+		assertThat(java.time.OffsetDateTime
+			.parse(JsonPath.<String>read(
+					mvc.perform(get("/api/inbox").session(owner.session())).andReturn().getResponse().getContentAsString(),
+					"$.arrivalAt"))
+			.toInstant()).isEqualTo(arrivalAt);
+
+		// 도착한 뒤: 열리고, 새 편지는 받지 않는다.
 		clock.now = AFTER;
 		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
 			.andExpect(status().isOk())

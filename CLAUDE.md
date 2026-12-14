@@ -7,9 +7,10 @@
 - 디자인 시안 완료. 프로젝트 뼈대, 시안의 부품 네 개(김 서린 창문, 3D 장면, 오르골, 눈), 화면 12개, 백엔드 API와 DB 스키마를 만들었다.
 - 화면은 백엔드 API에 연결돼 있다 (`frontend/src/api/client.ts`). 화면을 보려면 백엔드도 띄워야 한다.
 - 카카오 로그인은 구현했지만 실제 카카오와는 확인하지 못했다 (앱 키가 없다). 서버에 키가 없으면 로그인 버튼이 로컬 개발용 로그인(`POST /api/auth/dev-login`)으로 동작한다. 로그인 버튼은 카카오 공식 이미지다 (`frontend/src/assets/kakao/`).
-- 화면 주소: `/` → `/login` → `/created`, `/to/:코드`(쓰기, 개발 서버에서 `?filled`를 붙이면 채워진 상태) → `/sent/:접수증번호`, `/location` → `/loading` → `/flight` → `/arrived`, `/inbox` → `/letters/:id` → `/letters/:id/guess`. 배달 전의 `/inbox`는 `/loading`으로 보낸다.
-- 배달 뒤 화면(편지함·읽기·추리)을 로컬에서 보려면 `SANTAPOST_DELIVERY_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`처럼 배달 시각을 과거로 준다.
-- 위치 화면은 기기 위치나 고른 도시를 0.1도 단위로 반올림해 편지함에 저장한다. 적재·비행 화면의 지구본과 비행 총 거리가 그 위치를 쓴다 (`frontend/src/lib/home.ts`). 위치가 없으면 `/loading`이 `/location`으로 보낸다. 비행 진행·도착 시각은 아직 시안의 가짜 값이다(미정 9번).
+- 화면 주소: `/` → `/login` → `/created`, `/to/:코드`(쓰기, 개발 서버에서 `?filled`를 붙이면 채워진 상태) → `/sent/:접수증번호`, `/location` → `/loading` → `/flight` → `/arrived`, `/inbox` → `/letters/:id` → `/letters/:id/guess`. `/inbox`·`/loading`·`/flight`·`/arrived`는 지금이 출발 전·비행 중·도착 후 중 어디인지에 따라 서로 알맞은 화면으로 보낸다. 도착한 뒤 그 기기에서 처음 오면 `/arrived`를 한 번 보여준다.
+- 썰매는 12월 25일 0시에 출발하고, 편지함마다 한 번 정해 둔 시각(출발 1~5분 뒤)에 도착한다. 편지는 도착한 뒤에만 읽을 수 있다. 비행 화면은 서버 시계를 따라 실제 시간으로 난다.
+- 배달 뒤 화면(편지함·읽기·추리)을 로컬에서 보려면 `SANTAPOST_DELIVERY_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`처럼 배달 시각을 과거로 준다. 비행 화면을 보려면 1~2분 뒤의 시각을 준다.
+- 위치 화면은 기기 위치나 고른 도시를 0.1도 단위로 반올림해 편지함에 저장한다. 적재·비행 화면의 지구본과 비행 총 거리가 그 위치를 쓴다 (`frontend/src/lib/home.ts`). 위치가 없으면 `/loading`이 `/location`으로 보낸다.
 - 개발 서버에서 `/dev/fog`(창문 쓰기·재생·썸네일), `/dev/scenes`(3D 장면 8종), `/dev/music`(오르골)으로 부품을 확인할 수 있다 (배포 빌드에는 빠진다).
 - 배달 시각이 12월 25일 0시(KST)로 고정이라 일정이 빠듯하다. 오픈 목표일은 미정.
 - 배포 환경·도메인은 나중에 정하기로 했다. 지금은 로컬 개발 환경만 있다.
@@ -46,8 +47,8 @@
 | `PUT /api/mailboxes/me/location` `{lat, lon}` | 로그인 | 썰매가 올 위치 정하기. 0.1도로 반올림해 저장하고 `GET /api/me`의 `mailbox.homeLat`·`homeLon`으로만 돌려준다 |
 | `POST /api/mailboxes/{code}/letters` | 누구나 | 편지 보내기 → 접수증. 25일 0시 뒤에는 403 `CLOSED` |
 | `GET /api/receipts/{receiptId}` | 누구나 | 접수증 다시 보기 |
-| `GET /api/inbox` | 로그인 | 내 편지함. 배달 전에는 통수만 |
-| `GET /api/letters/{id}` | 편지함 주인 | 편지 읽기. 배달 전에는 403 `NOT_DELIVERED` |
+| `GET /api/inbox` | 로그인 | 내 편지함. 출발 시각(`deliveryAt`)·도착 시각(`arrivalAt`)·서버 시각(`now`). 썰매 도착 전에는 통수만 |
+| `GET /api/letters/{id}` | 편지함 주인 | 편지 읽기. 썰매 도착 전에는 403 `NOT_DELIVERED` |
 | `POST /api/letters/{id}/guesses` `{name}` | 편지함 주인 | 추리 한 번. 정답은 맞힌 뒤에만 응답에 들어간다 |
 
 - 배달 시각은 `santapost.delivery-at`(기본 2026-12-25 0시 KST), 카카오 키는 환경 변수 `KAKAO_CLIENT_ID`·`KAKAO_REDIRECT_URI`(선택 `KAKAO_CLIENT_SECRET`). 키가 없으면 카카오 로그인은 503 `KAKAO_NOT_CONFIGURED`.
