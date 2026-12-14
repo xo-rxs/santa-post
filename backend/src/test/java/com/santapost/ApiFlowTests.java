@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.jayway.jsonpath.JsonPath;
 import com.santapost.auth.KakaoClient;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +28,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -85,6 +86,9 @@ class ApiFlowTests {
 	@Autowired
 	MovableClock clock;
 
+	@Autowired
+	JdbcTemplate jdbc;
+
 	@MockitoBean
 	KakaoClient kakao;
 
@@ -93,20 +97,31 @@ class ApiFlowTests {
 		clock.now = BEFORE;
 	}
 
-	record Owner(MockHttpSession session, String code) {
+	/** @param cookie 로그인 세션 쿠키 */
+	record Owner(Cookie cookie, String code) {
+	}
+
+	/** 응답이 세션 쿠키를 새로 줬으면 그것을, 아니면 쓰던 것을 돌려준다 (브라우저가 하는 일). */
+	static Cookie sessionCookie(MvcResult r, Cookie before) {
+		Cookie set = r.getResponse().getCookie("SESSION");
+		return set != null ? set : before;
 	}
 
 	Owner devLogin(String nickname) throws Exception {
-		MockHttpSession session = new MockHttpSession();
+		return devLogin(nickname, ACCOUNTS.incrementAndGet());
+	}
+
+	Owner devLogin(String nickname, int account) throws Exception {
 		MvcResult r = mvc
-			.perform(post("/api/auth/dev-login").session(session)
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"nickname\":\"%s\",\"account\":%d}".formatted(nickname, ACCOUNTS.incrementAndGet())))
+			.perform(post("/api/auth/dev-login").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nickname\":\"%s\",\"account\":%d}".formatted(nickname, account)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.loggedIn").value(true))
 			.andExpect(jsonPath("$.mailbox.nickname").value(nickname))
 			.andReturn();
-		return new Owner(session, JsonPath.read(r.getResponse().getContentAsString(), "$.mailbox.code"));
+		Cookie cookie = sessionCookie(r, null);
+		assertThat(cookie).isNotNull();
+		return new Owner(cookie, JsonPath.read(r.getResponse().getContentAsString(), "$.mailbox.code"));
 	}
 
 	static String letter(boolean anonymous, String senderName) {
@@ -129,7 +144,7 @@ class ApiFlowTests {
 	/** 배달 뒤 편지함에서 n번째 편지의 id */
 	long letterId(Owner owner, int index) throws Exception {
 		clock.now = AFTER;
-		MvcResult r = mvc.perform(get("/api/inbox").session(owner.session())).andExpect(status().isOk()).andReturn();
+		MvcResult r = mvc.perform(get("/api/inbox").cookie(owner.cookie())).andExpect(status().isOk()).andReturn();
 		Number id = JsonPath.read(r.getResponse().getContentAsString(), "$.letters[" + index + "].id");
 		return id.longValue();
 	}
@@ -137,34 +152,65 @@ class ApiFlowTests {
 	@Test
 	void kakaoLoginCreatesMailboxWithRandomCode() throws Exception {
 		given(kakao.fetchKakaoId("auth-code")).willReturn(987654321L);
-		MockHttpSession session = new MockHttpSession();
 
-		MvcResult start = mvc.perform(get("/api/auth/kakao/start").param("nickname", "겨울감자").session(session))
+		MvcResult start = mvc.perform(get("/api/auth/kakao/start").param("nickname", "겨울감자"))
 			.andExpect(status().isFound())
 			.andReturn();
+		Cookie cookie = sessionCookie(start, null);
 		var authorize = UriComponentsBuilder.fromUriString(start.getResponse().getHeader("Location")).build();
 		assertThat(authorize.getHost()).isEqualTo("kauth.kakao.com");
 		assertThat(authorize.getQueryParams().getFirst("client_id")).isEqualTo("test-key");
 		String state = authorize.getQueryParams().getFirst("state");
 
 		// state가 다르면 로그인되지 않는다.
-		mvc.perform(get("/api/auth/kakao/callback").param("code", "auth-code").param("state", "wrong").session(session))
-			.andExpect(header().string("Location", "/login?error=kakao"));
-
-		MvcResult again = mvc.perform(get("/api/auth/kakao/start").param("nickname", "겨울감자").session(session))
+		MvcResult wrong = mvc
+			.perform(get("/api/auth/kakao/callback").param("code", "auth-code").param("state", "wrong").cookie(cookie))
+			.andExpect(header().string("Location", "/login?error=kakao"))
 			.andReturn();
+		cookie = sessionCookie(wrong, cookie);
+
+		MvcResult again = mvc.perform(get("/api/auth/kakao/start").param("nickname", "겨울감자").cookie(cookie))
+			.andReturn();
+		cookie = sessionCookie(again, cookie);
 		state = UriComponentsBuilder.fromUriString(again.getResponse().getHeader("Location"))
 			.build()
 			.getQueryParams()
 			.getFirst("state");
-		mvc.perform(get("/api/auth/kakao/callback").param("code", "auth-code").param("state", state).session(session))
+		MvcResult done = mvc
+			.perform(get("/api/auth/kakao/callback").param("code", "auth-code").param("state", state).cookie(cookie))
 			.andExpect(status().isFound())
-			.andExpect(header().string("Location", "/created"));
+			.andExpect(header().string("Location", "/created"))
+			.andReturn();
+		// 로그인하면 세션 id가 바뀌어 쿠키를 새로 받는다.
+		Cookie loggedIn = sessionCookie(done, null);
+		assertThat(loggedIn).isNotNull();
+		assertThat(loggedIn.getValue()).isNotEqualTo(cookie.getValue());
 
-		mvc.perform(get("/api/me").session(session))
+		mvc.perform(get("/api/me").cookie(loggedIn))
 			.andExpect(jsonPath("$.loggedIn").value(true))
 			.andExpect(jsonPath("$.mailbox.nickname").value("겨울감자"))
 			.andExpect(jsonPath("$.mailbox.code").value(org.hamcrest.Matchers.matchesPattern("[a-z2-9]{8}")));
+	}
+
+	@Test
+	void loginIsKeptInDatabaseAndEndsOnLogout() throws Exception {
+		MvcResult r = mvc
+			.perform(post("/api/auth/dev-login").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nickname\":\"눈오리\",\"account\":%d}".formatted(ACCOUNTS.incrementAndGet())))
+			.andReturn();
+		Cookie cookie = r.getResponse().getCookie("SESSION");
+		// 쿠키의 만료(Max-Age 30일)·HttpOnly·SameSite는 MockMvc 응답에 나타나지 않아 여기서 확인하지 못한다. 실제 서버로 확인한다.
+
+		// 세션은 서버 메모리가 아니라 DB에 있다.
+		assertThat(jdbc.queryForObject("select count(*) from spring_session_attributes where attribute_name = 'userId'",
+				Integer.class))
+			.isPositive();
+		assertThat(jdbc.queryForObject("select max(max_inactive_interval) from spring_session", Integer.class))
+			.isEqualTo(30 * 24 * 3600);
+		mvc.perform(get("/api/me").cookie(cookie)).andExpect(jsonPath("$.loggedIn").value(true));
+
+		mvc.perform(post("/api/auth/logout").cookie(cookie)).andExpect(status().is2xxSuccessful());
+		mvc.perform(get("/api/me").cookie(cookie)).andExpect(jsonPath("$.loggedIn").value(false));
 	}
 
 	@Test
@@ -176,22 +222,22 @@ class ApiFlowTests {
 	@Test
 	void ownerSetsLocationRoundedAndOthersCannotSeeIt() throws Exception {
 		Owner owner = devLogin("눈오리");
-		mvc.perform(get("/api/me").session(owner.session())).andExpect(jsonPath("$.mailbox.homeLat").doesNotExist());
+		mvc.perform(get("/api/me").cookie(owner.cookie())).andExpect(jsonPath("$.mailbox.homeLat").doesNotExist());
 
-		mvc.perform(put("/api/mailboxes/me/location").session(owner.session())
+		mvc.perform(put("/api/mailboxes/me/location").cookie(owner.cookie())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"lat\": 37.5665, \"lon\": 126.978}"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.lat").value(37.6))
 			.andExpect(jsonPath("$.lon").value(127.0));
-		mvc.perform(get("/api/me").session(owner.session()))
+		mvc.perform(get("/api/me").cookie(owner.cookie()))
 			.andExpect(jsonPath("$.mailbox.homeLat").value(37.6))
 			.andExpect(jsonPath("$.mailbox.homeLon").value(127.0));
 		mvc.perform(get("/api/mailboxes/{code}", owner.code()))
 			.andExpect(jsonPath("$.homeLat").doesNotExist())
 			.andExpect(jsonPath("$.lat").doesNotExist());
 
-		mvc.perform(put("/api/mailboxes/me/location").session(owner.session())
+		mvc.perform(put("/api/mailboxes/me/location").cookie(owner.cookie())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"lat\": 91, \"lon\": 0}"))
 			.andExpect(status().isBadRequest());
@@ -231,23 +277,23 @@ class ApiFlowTests {
 		send(owner.code(), letter(false, "눈사람 장인"));
 
 		// 배달 전: 몇 통인지만 보인다.
-		mvc.perform(get("/api/inbox").session(owner.session()))
+		mvc.perform(get("/api/inbox").cookie(owner.cookie()))
 			.andExpect(jsonPath("$.delivered").value(false))
 			.andExpect(jsonPath("$.count").value(1))
 			.andExpect(jsonPath("$.letters.length()").value(0));
 
 		long id = letterId(owner, 0);
 		clock.now = BEFORE;
-		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+		mvc.perform(get("/api/letters/{id}", id).cookie(owner.cookie()))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("NOT_DELIVERED"));
-		mvc.perform(post("/api/letters/{id}/guesses", id).session(owner.session())
+		mvc.perform(post("/api/letters/{id}/guesses", id).cookie(owner.cookie())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"name\":\"눈사람 장인\"}")).andExpect(status().isForbidden());
 
 		// 출발한 뒤 도착하기 전(0시 30초): 아직 못 읽고, 새 편지는 이미 받지 않는다.
 		clock.now = DEPARTURE.plusSeconds(30);
-		MvcResult flying = mvc.perform(get("/api/inbox").session(owner.session()))
+		MvcResult flying = mvc.perform(get("/api/inbox").cookie(owner.cookie()))
 			.andExpect(jsonPath("$.delivered").value(false))
 			.andExpect(jsonPath("$.count").value(1))
 			.andExpect(jsonPath("$.letters.length()").value(0))
@@ -256,7 +302,7 @@ class ApiFlowTests {
 			.parse(JsonPath.<String>read(flying.getResponse().getContentAsString(), "$.arrivalAt"))
 			.toInstant();
 		assertThat(arrivalAt).isBetween(DEPARTURE.plusSeconds(60), DEPARTURE.plusSeconds(300));
-		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+		mvc.perform(get("/api/letters/{id}", id).cookie(owner.cookie()))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("NOT_DELIVERED"));
 		mvc.perform(post("/api/mailboxes/{code}/letters", owner.code()).contentType(MediaType.APPLICATION_JSON)
@@ -264,20 +310,20 @@ class ApiFlowTests {
 
 		// 도착 1초 전까지 잠겨 있고, 도착한 순간 열린다. 도착 시각은 다시 물어도 같다.
 		clock.now = arrivalAt.minusSeconds(1);
-		mvc.perform(get("/api/letters/{id}", id).session(owner.session())).andExpect(status().isForbidden());
+		mvc.perform(get("/api/letters/{id}", id).cookie(owner.cookie())).andExpect(status().isForbidden());
 		clock.now = arrivalAt;
-		mvc.perform(get("/api/inbox").session(owner.session()))
+		mvc.perform(get("/api/inbox").cookie(owner.cookie()))
 			.andExpect(jsonPath("$.delivered").value(true))
 			.andExpect(jsonPath("$.letters.length()").value(1));
 		assertThat(java.time.OffsetDateTime
 			.parse(JsonPath.<String>read(
-					mvc.perform(get("/api/inbox").session(owner.session())).andReturn().getResponse().getContentAsString(),
+					mvc.perform(get("/api/inbox").cookie(owner.cookie())).andReturn().getResponse().getContentAsString(),
 					"$.arrivalAt"))
 			.toInstant()).isEqualTo(arrivalAt);
 
 		// 도착한 뒤: 열리고, 새 편지는 받지 않는다.
 		clock.now = AFTER;
-		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+		mvc.perform(get("/api/letters/{id}", id).cookie(owner.cookie()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.hints[0]").value("같은 반"))
 			.andExpect(jsonPath("$.strokes.length()").value(2))
@@ -302,7 +348,7 @@ class ApiFlowTests {
 			.andExpect(jsonPath("$.senderName").value("Snow 장인"));
 		guess(owner, id, "Snow 장인").andExpect(status().isConflict());
 
-		mvc.perform(get("/api/inbox").session(owner.session()))
+		mvc.perform(get("/api/inbox").cookie(owner.cookie()))
 			.andExpect(jsonPath("$.letters[0].guessStatus").value("revealed"))
 			.andExpect(jsonPath("$.letters[0].senderName").value("Snow 장인"));
 	}
@@ -320,7 +366,7 @@ class ApiFlowTests {
 			.andExpect(jsonPath("$.lives").value(0))
 			.andExpect(jsonPath("$.senderName").doesNotExist());
 		guess(owner, id, "눈사람 장인").andExpect(status().isConflict());
-		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+		mvc.perform(get("/api/letters/{id}", id).cookie(owner.cookie()))
 			.andExpect(jsonPath("$.senderName").doesNotExist());
 	}
 
@@ -330,7 +376,7 @@ class ApiFlowTests {
 		send(owner.code(), letter(true, "무시되는 이름"));
 		long id = letterId(owner, 0);
 
-		mvc.perform(get("/api/letters/{id}", id).session(owner.session()))
+		mvc.perform(get("/api/letters/{id}", id).cookie(owner.cookie()))
 			.andExpect(jsonPath("$.guessStatus").value("none"));
 		guess(owner, id, "무시되는 이름").andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("NOT_GUESSABLE"));
@@ -343,10 +389,10 @@ class ApiFlowTests {
 		send(owner.code(), letter(false, "눈사람 장인"));
 		long id = letterId(owner, 0);
 
-		mvc.perform(get("/api/letters/{id}", id).session(other.session())).andExpect(status().isNotFound());
+		mvc.perform(get("/api/letters/{id}", id).cookie(other.cookie())).andExpect(status().isNotFound());
 		guess(other, id, "눈사람 장인").andExpect(status().isNotFound());
 		mvc.perform(get("/api/letters/{id}", id)).andExpect(status().isUnauthorized());
-		mvc.perform(get("/api/inbox").session(other.session())).andExpect(jsonPath("$.count").value(0));
+		mvc.perform(get("/api/inbox").cookie(other.cookie())).andExpect(jsonPath("$.count").value(0));
 	}
 
 	@Test
@@ -380,7 +426,7 @@ class ApiFlowTests {
 
 	org.springframework.test.web.servlet.ResultActions guess(Owner owner, long id, String name) throws Exception {
 		clock.now = AFTER;
-		return mvc.perform(post("/api/letters/{id}/guesses", id).session(owner.session())
+		return mvc.perform(post("/api/letters/{id}/guesses", id).cookie(owner.cookie())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"name\":\"%s\"}".formatted(name)));
 	}

@@ -53,7 +53,7 @@
 
 - 배달 시각은 `santapost.delivery-at`(기본 2026-12-25 0시 KST), 카카오 키는 환경 변수 `KAKAO_CLIENT_ID`·`KAKAO_REDIRECT_URI`(선택 `KAKAO_CLIENT_SECRET`). 키가 없으면 카카오 로그인은 503 `KAKAO_NOT_CONFIGURED`.
 - `./gradlew bootRun`은 `dev` 프로필로 떠서 개발용 로그인이 켜진다. 배포에서는 `prod` 프로필을 쓴다 (`application-prod.yaml`: 로그인 쿠키 HTTPS 전용, 프록시 헤더 신뢰).
-- 세션은 서버 메모리에 있어서 서버를 다시 띄우면 로그아웃된다 (배포 환경을 정할 때 다시 본다).
+- 로그인 세션은 DB에 있다 (Spring Session JDBC, 테이블 `spring_session`). 서버를 다시 띄워도 로그인이 유지되고, 마지막 접속 뒤 30일 동안 남는다. 쿠키 이름은 `SESSION`.
 
 ## 먼저 읽을 것
 

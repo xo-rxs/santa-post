@@ -10,16 +10,24 @@ spring:
   docker:
     compose:
       lifecycle-management: start-only
+  session:
+    # 마지막 접속 뒤 30일. 아래 server.servlet.session.timeout과 같은 값으로 둔다.
+    timeout: 30d
+    jdbc:
+      # 세션 테이블은 Flyway가 만든다 (V4__sessions.sql).
+      initialize-schema: never
 
 server:
   port: 8080
   servlet:
     session:
-      # 로그인 세션. 지금은 서버 메모리에 있어서 서버를 다시 띄우면 로그아웃된다 (배포 환경이 정해지면 다시 본다).
+      # 로그인 세션은 DB에 둔다(Spring Session JDBC). 서버를 다시 띄워도 로그인이 유지된다.
+      # 마지막 접속 뒤 30일 동안 유지하고, 쿠키도 같은 기간 남겨 브라우저를 닫아도 로그아웃되지 않게 한다.
       timeout: 30d
       cookie:
         http-only: true
         same-site: lax
+        max-age: 30d
 
 management:
   endpoints:
