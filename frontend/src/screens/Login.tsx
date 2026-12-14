@@ -2,7 +2,7 @@
 //
 // 서버에 카카오 키가 있으면 카카오 로그인으로 보내고, 없는 로컬 개발 서버에서는 개발용 로그인을 쓴다.
 // 로그인 버튼은 카카오가 배포하는 공식 이미지다 (src/assets/kakao). 비율·색·문구를 바꾸지 않는다.
-// ⚠ 안내 문구는 임시다 (docs/03-open-questions.md 15번). 실패 문구는 시안에 없어 임시로 넣었다.
+// 안내 문구와 실패 문구는 2026-12-14에 지금 것으로 확정했다 (실패 문구는 시안에 없던 것).
 
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'

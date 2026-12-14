@@ -12,12 +12,13 @@
 - 배달 뒤 화면(편지함·읽기·추리)을 로컬에서 보려면 `SANTAPOST_DELIVERY_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`처럼 배달 시각을 과거로 준다. 비행 화면을 보려면 1~2분 뒤의 시각을 준다.
 - 위치 화면은 기기 위치나 고른 도시를 0.1도 단위로 반올림해 편지함에 저장한다. 적재·비행 화면의 지구본과 비행 총 거리가 그 위치를 쓴다 (`frontend/src/lib/home.ts`). 위치가 없으면 `/loading`이 `/location`으로 보낸다.
 - 개발 서버에서 `/dev/fog`(창문 쓰기·재생·썸네일), `/dev/scenes`(3D 장면 8종), `/dev/music`(오르골)으로 부품을 확인할 수 있다 (배포 빌드에는 빠진다).
+- 정했지만 아직 만들지 않은 것이 있다 (`docs/03-open-questions.md`의 같은 이름 절): 비행 시간 2~5분, 횟수 제한, 창밖 풍경 어둡게, 편지 쓰기 단계 나누기, 처리방침 페이지, DB 백업, 1월 31일 종료.
 - 오픈 목표일은 2026-12-18(금). 배달 시각은 12월 25일 0시(KST)로 고정이다.
-- 배포는 클라우드 가상 서버 한 대에 Docker Compose로 올리기로 했다 (2026-12-14). 배포 구성은 `deploy/`에 있고(`deploy/README.md`) 로컬 Docker에서만 띄워 봤다. 어느 클라우드인지와 도메인 이름은 아직 미정이라 실제 서버에는 올리지 않았다.
+- 배포는 클라우드 가상 서버 한 대에 Docker Compose로 올리기로 했다 (2026-12-14). 배포 구성은 `deploy/`에 있고(`deploy/README.md`) 로컬 Docker에서만 띄워 봤다. 서비스 주소는 `https://taekyun.cloud`(카페24에서 구입), 클라우드는 Google Cloud 서울 리전. 서버(`santa-post`, 고정 IP `34.64.254.35`)와 DNS는 준비됐다. `main`에 푸시하면 GitHub Actions(`.github/workflows/deploy.yml`)가 검증 후 배포한다(문서만 바꾼 푸시는 제외). 값은 GitHub Secrets에 있다.
 
 ## 스택 (2026-12-13 결정)
 
-- 저장소: 모노레포. `frontend/`, `backend/`, `deploy/`(배포용 Compose·Caddy)
+- 저장소: 모노레포. `frontend/`, `backend/`, `deploy/`(배포용 Compose·Caddy), `.github/workflows/`(배포)
 - 프론트엔드: React 19 + Vite + TypeScript, react-router, 린트는 oxlint
 - 백엔드: Spring Boot 4.2 + Java 21 + Gradle, PostgreSQL 17, Flyway, 패키지 `com.santapost`
 - 3D: three.js 0.149.0 고정 (시안이 r149 색공간 API를 씀)
