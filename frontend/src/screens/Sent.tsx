@@ -1,4 +1,6 @@
-// 04 보내기 완료 (접수증). 시안 design/source/Sent.dc.html
+// 04 보내기 완료 (접수증). 시안 design/source/Sent.dc.html (SentHasInbox는 같은 화면의 상태)
+// 카카오로 로그인했고 내 편지함이 이미 있는 사람에게는 "나도 편지함 만들기" 대신 "내 편지함 가기"를 보여준다.
+// 로그인 여부를 아직 모를 때(불러오는 중·실패)는 게스트로 보고 "나도 편지함 만들기"를 보여준다.
 
 import { Link, useParams } from 'react-router-dom'
 import FogWindow from '../components/fog/FogWindow'
@@ -43,6 +45,8 @@ function Step({ label, state, d, sw }: { label: string; state: 'done' | 'now' | 
 export default function Sent() {
   const { receiptId = '' } = useParams()
   const receipt = useLoad(() => api.receipt(receiptId), receiptId)
+  const me = useLoad(api.me)
+  const hasInbox = Boolean(me.data?.mailbox)
   if (receipt.error) return <Notice error={receipt.error} />
   const letter = receipt.data
   if (!letter) return <Screen snow={50}>{null}</Screen>
@@ -123,9 +127,15 @@ export default function Sent() {
         </div>
 
         <div className="col" style={{ gap: 10 }}>
-          <Link to="/" className="btn btn-primary">
-            나도 편지함 만들기
-          </Link>
+          {hasInbox ? (
+            <Link to="/inbox" className="btn btn-primary">
+              내 편지함 가기
+            </Link>
+          ) : (
+            <Link to="/" className="btn btn-primary">
+              나도 편지함 만들기
+            </Link>
+          )}
           <Link to={`/to/${letter.toCode}`} className="btn btn-secondary">
             편지 한 통 더 쓰기
           </Link>

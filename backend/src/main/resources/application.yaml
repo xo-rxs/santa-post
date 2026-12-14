@@ -47,3 +47,5 @@ santapost:
     client-secret: ${KAKAO_CLIENT_SECRET:}
     # 카카오 앱에 등록한 Redirect URI와 글자 하나까지 같아야 한다.
     redirect-uri: ${KAKAO_REDIRECT_URI:http://localhost:5173/api/auth/kakao/callback}
+    # 같은 앱의 JavaScript 키. 편지함 링크를 카카오톡으로 공유할 때 화면이 쓴다. 비어 있으면 공유 버튼이 숨겨진다.
+    js-key: ${KAKAO_JS_KEY:}

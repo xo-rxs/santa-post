@@ -52,10 +52,16 @@ export default function Arrived() {
           </p>
         </div>
 
-        <div aria-hidden="true" style={{ display: 'flex', gap: 10 }}>
+        {/* 봉투는 5개까지만 그리고 넘는 만큼은 "+N통"으로 줄인다 (시안의 Arrived10). */}
+        <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {Array.from({ length: Math.min(5, count) }, (_, i) => (
             <Envelope key={i} width={44} />
           ))}
+          {count > 5 && (
+            <span className="more-pill" style={{ height: 34, padding: '0 12px', fontSize: 16 }}>
+              +{count - 5}통
+            </span>
+          )}
         </div>
 
         <div className="col" style={{ alignSelf: 'stretch', gap: 6 }}>

@@ -1,0 +1,86 @@
+/* 짧은 글 쪽지. 수치는 시안(design/source/Note.dc.html) 값 그대로. */
+
+.note-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-input-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--font-title);
+}
+
+.note-input-head label {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.note-input-head span {
+  font-size: 15px;
+  color: rgba(246, 242, 234, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-input-head span.is-full {
+  color: var(--gold);
+}
+
+.note-input textarea {
+  display: block;
+  width: 100%;
+  resize: none;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(246, 242, 234, 0.28);
+  background: rgba(8, 18, 38, 0.62);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* 받는 사람이 보는 종이 쪽지. 위에 금색 테이프가 붙어 있고 살짝 기울었다. */
+.note-card {
+  position: relative;
+  box-sizing: border-box;
+  padding: 20px 18px 16px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  transform: rotate(-0.6deg);
+}
+
+.note-card-tape {
+  position: absolute;
+  left: 22px;
+  top: -9px;
+  width: 56px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--gold);
+  opacity: 0.9;
+  transform: rotate(-3deg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.note-card-label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  color: #4a5368;
+}
+
+.note-card p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

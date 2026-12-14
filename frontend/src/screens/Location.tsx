@@ -3,6 +3,8 @@
 // 받은 위치는 0.1도(약 10km) 단위로 반올림해 서버의 내 편지함에 저장하고, 썰매 경로와 비행 거리에만 쓴다.
 // "내 위치로 받기"는 브라우저 위치 권한을 묻는다. 거절하거나 받지 못하면 도시를 고르게 한다.
 // 위치를 받지 못했을 때의 문구는 시안에 없던 것으로, 2026-12-14에 지금 것으로 확정했다.
+// 지구본이 화면을 채우고 고르는 칸은 아래 유리 카드에 들어 있다. 맨 아래 안내 문구는 시안("저장하지 않아요")과 다르다:
+// 실제로는 0.1도 단위로 저장하므로 2026-12-14에 지금 문구로 확정했다.
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -72,14 +74,14 @@ export default function Location() {
     <Screen
       snow={50}
       back={
-        <div className="abs" style={{ left: 0, top: 8 }}>
-          {me.data && <Scene3D scene="globe" mode="loading" homeLat={shown.lat} homeLon={shown.lon} width={390} height={316} />}
+        <div className="abs" style={{ left: 0, top: 16 }}>
+          {me.data && <Scene3D scene="globe" mode="loading" zoom={1.2} tilt={28} homeLat={shown.lat} homeLon={shown.lon} width={390} height={680} />}
         </div>
       }
     >
-      <div className="abs col" style={{ left: 24, right: 24, top: 338, gap: 18 }}>
+      <div className="abs glass col" style={{ left: 16, right: 16, bottom: 16, padding: '20px 18px', gap: 16 }}>
         <div className="col" style={{ gap: 6, textAlign: 'center' }}>
-          <h1 style={{ fontSize: 26, lineHeight: 1.3 }}>편지가 도착할 곳은 어디예요?</h1>
+          <h1 style={{ fontSize: 24, lineHeight: 1.3 }}>편지가 도착할 곳은 어디예요?</h1>
           <p className="sub">산타 썰매가 날아올 곳을 알려주세요</p>
         </div>
 

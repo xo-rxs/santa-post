@@ -32,6 +32,10 @@ export type BuildOptions = {
   /** 지구본: 받는 사람 집 위치 */
   homeLat: number
   homeLon: number
+  /** 지구본: 크기 배율 (1이 기본) */
+  zoom: number
+  /** 지구본: 내려다보는 기울기(도). 클수록 북극이 화면 가운데로 온다 */
+  tilt: number
   live: () => LiveParams
   input: SceneInput
 }

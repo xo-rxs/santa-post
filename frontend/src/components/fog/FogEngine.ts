@@ -317,6 +317,10 @@ export class FogEngine {
     x.drawImage(this.fogImg, 0, 0)
     x.globalCompositeOperation = 'destination-out'
     x.drawImage(this.mask, 0, 0)
+    // 닦인 자리로 보이는 창밖 풍경을 조금 어둡게 눌러 글씨와 김의 대비를 키운다.
+    x.globalCompositeOperation = 'destination-over'
+    x.fillStyle = 'rgba(8,18,38,0.3)'
+    x.fillRect(0, 0, this.cf.width, this.cf.height)
     x.restore()
   }
 

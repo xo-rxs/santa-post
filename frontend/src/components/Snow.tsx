@@ -13,6 +13,8 @@ type Flake = {
   a: number
   gold: boolean
   burst?: boolean
+  /** 터진 눈송이의 남은 수명 1→0. 0이 되면 사라진다 */
+  life?: number
 }
 
 type Props = {
@@ -56,18 +58,19 @@ export default function Snow({ width, height, count = 60, gold = 0, burst = fals
 
   useEffect(() => {
     if (!burst) return
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 110; i++) {
       const ang = Math.random() * Math.PI * 2
       const sp = 1.5 + Math.random() * 6.5
       flakes.current.push({
         x: width / 2,
-        y: height * 0.36,
+        y: height * 0.26,
         r: 1.4 + Math.random() * 3,
         vx: Math.cos(ang) * sp,
-        vy: Math.sin(ang) * sp - 2.2,
+        vy: Math.sin(ang) * sp - 3,
         ph: Math.random() * 6,
         sw: 0.4,
         a: 0.95,
+        life: 1,
         burst: true,
         gold: Math.random() < 0.25,
       })
@@ -96,21 +99,24 @@ export default function Snow({ width, height, count = 60, gold = 0, burst = fals
           f.vy = f.vy * Math.pow(0.965, dt) + 0.07 * dt
           f.x += f.vx * dt
           f.y += f.vy * dt
-          if (f.y > height + 10 || f.x < -10 || f.x > width + 10) continue
+          f.life = (f.life ?? 1) - 0.011 * dt
+          if (f.life <= 0 || f.y > height + 10 || f.x < -10 || f.x > width + 10) continue
         } else {
           f.ph += 0.012 * dt
           f.y += f.vy * dt
           f.x += Math.sin(f.ph) * f.sw * 0.5 * dt
           if (f.y > height + 6) Object.assign(f, mk(width, height, false, gold))
         }
-        ctx.globalAlpha = f.a * 0.35
+        // 터진 눈송이는 수명이 다해 가면 흐려진다.
+        const al = f.burst ? f.a * Math.min(1, (f.life ?? 1) * 1.8) : f.a
+        ctx.globalAlpha = al * 0.35
         ctx.fillStyle = f.gold ? '#F5C451' : '#F6F2EA'
         if (f.r > 2.4) {
           ctx.beginPath()
           ctx.arc(f.x, f.y, f.r * 1.9, 0, TAU)
           ctx.fill()
         }
-        ctx.globalAlpha = f.a
+        ctx.globalAlpha = al
         ctx.beginPath()
         ctx.arc(f.x, f.y, f.r, 0, TAU)
         ctx.fill()

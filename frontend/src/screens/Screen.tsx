@@ -2,6 +2,9 @@
 // - 폭이 390보다 좁은 기기에서는 프레임 전체를 줄이고
 // - 키가 844보다 큰 기기에서는 프레임을 늘려 아래에 붙은 요소가 화면 바닥에 오게 한다.
 // 내리는 눈은 3D 장면(back)과 내용(children) 사이에 깔린다.
+//
+// fit을 주면 프레임 높이를 화면 높이에 딱 맞추고 늘리지 않는다. 내용은 위에서 아래로 쌓이고(flex),
+// 화면이 넘치는 부분은 화면 안의 스크롤 영역(.frame-scroll)이 맡는다. 편지 쓰기·읽기가 쓴다.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Snow from '../components/Snow'
@@ -17,6 +20,8 @@ type Props = {
   snow?: number
   snowGold?: number
   snowBurst?: number
+  /** 프레임을 화면 높이에 맞춘다 (내용이 길면 안쪽 .frame-scroll이 스크롤) */
+  fit?: boolean
   children: ReactNode
 }
 
@@ -30,12 +35,14 @@ function useViewport() {
   return v
 }
 
-export default function Screen({ back, snow = 45, snowGold = 0, snowBurst = 0, children }: Props) {
+export default function Screen({ back, snow = 45, snowGold = 0, snowBurst = 0, fit = false, children }: Props) {
   const { w, h } = useViewport()
   const scale = Math.min(1, w / FRAME_W)
   const minH = Math.max(FRAME_H, Math.ceil(h / scale))
+  // 화면 높이를 프레임 좌표로 바꾼 값. 내림해서 페이지가 1px 스크롤되는 일을 막는다.
+  const fitH = Math.floor(h / scale)
   const ref = useRef<HTMLDivElement>(null)
-  const [frameH, setFrameH] = useState(minH)
+  const [frameH, setFrameH] = useState(fit ? fitH : minH)
 
   useEffect(() => {
     const el = ref.current
@@ -48,7 +55,11 @@ export default function Screen({ back, snow = 45, snowGold = 0, snowBurst = 0, c
   return (
     <div className="frame-outer">
       <div style={{ width: FRAME_W * scale, height: frameH * scale }}>
-        <div ref={ref} className="frame" style={{ minHeight: minH, transform: scale < 1 ? `scale(${scale})` : undefined }}>
+        <div
+          ref={ref}
+          className={fit ? 'frame frame-fit' : 'frame'}
+          style={{ ...(fit ? { height: fitH } : { minHeight: minH }), transform: scale < 1 ? `scale(${scale})` : undefined }}
+        >
           {back}
           <div className="frame-snow">
             <Snow width={FRAME_W} height={frameH} count={snow} gold={snowGold} burst={snowBurst} />

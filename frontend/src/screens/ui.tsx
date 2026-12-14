@@ -32,14 +32,16 @@ type TopBarProps = {
   size?: number
   /** 제목을 h1으로 */
   heading?: boolean
+  /** 바탕을 깔아 뒤의 눈이 제목에 겹치지 않게 한다 (아래로 갈수록 투명) */
+  fade?: boolean
   back?: { to: string; label: string }
   right?: ReactNode
 }
 
-export function TopBar({ title, size = 17, heading = false, back, right }: TopBarProps) {
+export function TopBar({ title, size = 17, heading = false, fade = false, back, right }: TopBarProps) {
   const Tag = heading ? 'h1' : 'span'
   return (
-    <div className="topbar">
+    <div className="topbar" style={fade ? { background: 'linear-gradient(180deg, #081226 72%, rgba(8,18,38,0))' } : undefined}>
       {back && (
         <Link to={back.to} aria-label={back.label} className="icon-btn" style={{ left: 8 }}>
           <Icon size={24} d={ICON.back} />

@@ -38,9 +38,10 @@ class AuthController {
 	/**
 	 * @param devLogin 개발용 로그인을 쓸 수 있는지
 	 * @param kakaoLogin 카카오 로그인이 설정돼 있는지
+	 * @param kakaoJsKey 카카오톡 공유에 쓰는 JavaScript 키. 설정하지 않았으면 null이고 화면은 공유 버튼을 숨긴다.
 	 * @param mailbox 로그인했고 편지함이 있으면
 	 */
-	record MeResponse(boolean loggedIn, boolean devLogin, boolean kakaoLogin, MailboxView mailbox) {
+	record MeResponse(boolean loggedIn, boolean devLogin, boolean kakaoLogin, String kakaoJsKey, MailboxView mailbox) {
 	}
 
 	record DevLoginRequest(String nickname, Integer account) {
@@ -62,7 +63,8 @@ class AuthController {
 		Long userId = Sessions.userId(request);
 		MailboxView mailbox = userId == null ? null
 				: mailboxes.findByUser(userId).map(m -> new MailboxView(m.getCode(), m.getNickname(), m.getHomeLat(), m.getHomeLon())).orElse(null);
-		return new MeResponse(userId != null, props.devLogin(), props.kakao().configured(), mailbox);
+		return new MeResponse(userId != null, props.devLogin(), props.kakao().configured(), props.kakao().shareKey(),
+				mailbox);
 	}
 
 	/** 카카오 로그인 시작. 브라우저를 이 주소로 보낸다(화면 이동). 닉네임은 돌아올 때까지 세션에 둔다. */

@@ -90,7 +90,7 @@ export function buildGlobe(
   const hm = group(gl)
   hm.position.copy(hn)
   hm.quaternion.setFromUnitVectors(UP, hn)
-  const pulseMat = new T.MeshBasicMaterial({ color: C.gold, transparent: true, depthWrite: false, blending: T.AdditiveBlending })
+  const pulseMat = new T.MeshBasicMaterial({ color: C.gold, transparent: true, depthWrite: false })
   const pulse = put(hm, new T.TorusGeometry(0.15, 0.007, 8, 40), pulseMat, [0, 0.006, 0], null, [PI / 2, 0, 0])
   pulse.castShadow = false
   put(hm, new T.TorusGeometry(0.15, 0.006, 8, 40), new T.MeshBasicMaterial({ color: C.gold }), [0, 0.006, 0], null, [PI / 2, 0, 0]).castShadow = false
@@ -129,7 +129,9 @@ export function buildGlobe(
   lights(scene, { hemi: 0.62, key: 1.25, keyP: [-3, 4.5, 6], shadow: 1.5, rim: 0.9, rimP: [4, 1, -3] })
 
   const first = o.live()
-  const st = { p: first.mode === 'flight' ? first.progress : 0, lat: 60, lon: LON, k: 1.06, cy: 0.16 }
+  /** 썰매를 따라가지 않을 때의 배율 */
+  const K0 = 1.06 * o.zoom
+  const st = { p: first.mode === 'flight' ? first.progress : 0, lat: o.tilt, lon: LON, k: K0, cy: 0.16 }
   const qI = new T.Quaternion()
   const mB = new T.Matrix4()
   const X = new T.Vector3()
@@ -174,11 +176,11 @@ export function buildGlobe(
     }
     // 만지지 않으면 좌우로 천천히 흔들린다.
     const idle = input.dragging || (input.touched !== undefined && t - input.touched < 4) ? 0 : Math.sin(t * 0.35) * 5
-    const tLat = follow ? latAt(st.p) - 4 : 60 + input.uy
+    const tLat = follow ? latAt(st.p) - 4 : o.tilt + input.uy
     const tLon = follow ? lonAt(st.p) : LON - input.ux + idle + (fl ? 8 : 0)
     st.lat += (tLat - st.lat) * ease
     st.lon += (tLon - st.lon) * ease
-    st.k += ((follow ? 1.5 : 1.06) - st.k) * ease
+    st.k += ((follow ? 1.5 : K0) - st.k) * ease
     st.cy += ((follow ? 0.04 : 0.16) - st.cy) * ease
     gl.rotation.set((st.lat * PI) / 180, (-st.lon * PI) / 180, 0, 'XYZ')
     gl.updateMatrixWorld()
@@ -203,8 +205,8 @@ export function buildGlobe(
     trail.visible = st.p > 0.02
     trail.geometry.setDrawRange(0, Math.floor(st.p * SEG) * 48)
     const u = (t * 0.6) % 1
-    pulse.scale.setScalar(1 + u * 1.3)
-    pulseMat.opacity = 0.9 * (1 - u)
+    pulse.scale.setScalar(1 + u * 0.9)
+    pulseMat.opacity = 0.8 * (1 - u)
     const hH = o.h / 2
     const f = hH / tv
     view.r = f / Math.sqrt(d * d - 1)

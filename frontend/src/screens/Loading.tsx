@@ -4,6 +4,7 @@
 // 위치를 아직 고르지 않았으면 위치 화면으로 먼저 보낸다. 지구본의 우리 집은 고른 위치에 그린다.
 // 이 화면을 보고 있다가 출발 시각이 되면 비행 화면으로 넘어간다. 이미 출발했으면 비행 화면, 도착했으면 편지함으로 보낸다.
 // 시안의 "출발 순간 미리 보기" 링크는 뺐다 (2026-12-14 결정).
+// 봉투는 5개까지만 그리고 넘는 만큼은 "+N통"으로 줄인다 (100통부터는 자리가 모자라 4개). 시안의 Loading10이 그 상태다.
 
 import { Navigate } from 'react-router-dom'
 import { api } from '../api/client'
@@ -29,19 +30,19 @@ export default function Loading() {
   if (phase !== 'loading') return <Navigate to={PHASE_PATH[phase]} replace />
 
   const count = inbox.data?.count ?? 0
-  // 시안 값: 봉투는 1~7개까지만 그린다.
-  const envelopes = Math.min(7, count)
+  const envelopes = count > 5 ? (count > 99 ? 4 : 5) : count
+  const more = count - envelopes
 
   return (
     <Screen
       snow={45}
       back={
         <div className="abs" style={{ left: 0, top: 0 }}>
-          {mailbox && <Scene3D scene="globe" mode="loading" homeLat={mailbox.homeLat ?? undefined} homeLon={mailbox.homeLon ?? undefined} width={390} height={506} />}
+          {mailbox && <Scene3D scene="globe" mode="loading" zoom={1.36} tilt={42} homeLat={mailbox.homeLat ?? undefined} homeLon={mailbox.homeLon ?? undefined} width={390} height={760} />}
         </div>
       }
     >
-      <div className="abs card col" style={{ left: 16, right: 16, bottom: 16, padding: 20, gap: 12, background: 'rgba(19,48,107,0.55)' }}>
+      <div className="abs glass col" style={{ left: 16, right: 16, bottom: 16, padding: 20, gap: 12 }}>
         <div className="col" style={{ gap: 8 }}>
           <span className="status-pill" style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px', borderRadius: 14, background: 'rgba(229,72,77,0.2)', border: '1px solid rgba(229,72,77,0.6)' }}>
             <i aria-hidden="true" />
@@ -50,11 +51,17 @@ export default function Loading() {
           <h1 style={{ fontSize: 21, lineHeight: 1.3 }}>북극 우체국에서 편지를 싣는 중</h1>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {Array.from({ length: envelopes }, (_, i) => (
             <Envelope key={i} />
           ))}
-          <span className="jua" style={{ marginLeft: 4, fontSize: 16 }}>
+          {more > 0 && (
+            <span className="more-pill" style={{ height: 28, padding: '0 10px', fontSize: 14 }}>
+              +{more}통
+            </span>
+          )}
+          <span className="jua" style={{ marginLeft: more > 0 ? 'auto' : 6, fontSize: 16, whiteSpace: 'nowrap' }}>
+            {more > 0 ? '총 ' : ''}
             {count}통
           </span>
         </div>

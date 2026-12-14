@@ -25,8 +25,11 @@ final class LetterDtos {
 	/**
 	 * @param senderName 닉네임으로 보낼 때만. 추리 정답이 된다.
 	 * @param hints 정확히 3개 (빈 문자열 가능)
+	 * @param strokes 창문에 쓴 획. 쪽지가 있으면 비어도 된다.
+	 * @param note 창문 아래 끼워 두는 짧은 글 (100자까지). 그림이 있으면 없어도 된다.
 	 */
-	record SendRequest(boolean anonymous, String senderName, List<String> hints, Music music, List<Stroke> strokes) {
+	record SendRequest(boolean anonymous, String senderName, List<String> hints, Music music, List<Stroke> strokes,
+			String note) {
 	}
 
 	/**
@@ -56,8 +59,9 @@ final class LetterDtos {
 			boolean delivered, long count, List<Summary> letters) {
 	}
 
+	/** @param note 창문 아래 끼워 둔 짧은 글. 없으면 null */
 	record Detail(long id, String guessStatus, int lives, int tries, String senderName, List<String> hints,
-			Music music, JsonNode strokes) {
+			Music music, JsonNode strokes, String note) {
 	}
 
 	record GuessRequest(String name) {

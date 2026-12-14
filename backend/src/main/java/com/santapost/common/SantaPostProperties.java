@@ -17,8 +17,14 @@ public record SantaPostProperties(OffsetDateTime deliveryAt, String frontendUrl,
 	 * @param clientId 카카오 앱의 REST API 키
 	 * @param clientSecret 카카오 앱에서 Client Secret을 켰을 때만
 	 * @param redirectUri 카카오 앱에 등록한 Redirect URI (…/api/auth/kakao/callback)
+	 * @param jsKey 카카오 앱의 JavaScript 키. 편지함 링크를 카카오톡으로 공유할 때 화면이 쓴다. 숨기는 값이 아니다.
 	 */
-	public record Kakao(String clientId, String clientSecret, String redirectUri) {
+	public record Kakao(String clientId, String clientSecret, String redirectUri, String jsKey) {
+
+		/** 화면에 내려 줄 JavaScript 키. 설정하지 않았으면 null */
+		public String shareKey() {
+			return jsKey == null || jsKey.isBlank() ? null : jsKey.strip();
+		}
 
 		public boolean configured() {
 			return clientId != null && !clientId.isBlank() && redirectUri != null && !redirectUri.isBlank();

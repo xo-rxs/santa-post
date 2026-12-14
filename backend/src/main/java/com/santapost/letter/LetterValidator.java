@@ -17,6 +17,7 @@ final class LetterValidator {
 	static final int MAX_POINTS = 20_000;
 	static final int MAX_SENDER_NAME = 12;
 	static final int MAX_HINT = 20;
+	static final int MAX_NOTE = 100;
 	static final int MAX_MELODY = 16;
 	/** 한 획·한 점이 가질 수 있는 가장 늦은 시각 (1시간) */
 	static final double MAX_MS = 3_600_000;
@@ -51,6 +52,16 @@ final class LetterValidator {
 			throw ApiException.badRequest("힌트는 " + MAX_HINT + "자까지 적을 수 있어요");
 		}
 		return hints;
+	}
+
+	/** @return 저장할 쪽지 (쓰지 않았으면 null). 줄바꿈은 그대로 두고 앞뒤 공백만 뺀다. */
+	static String note(SendRequest r) {
+		String note = r.note() == null ? "" : r.note().replace("\r\n", "\n").strip();
+		// PostgreSQL은 문자열에 NUL을 담지 못한다.
+		if (note.length() > MAX_NOTE || note.indexOf('\u0000') >= 0) {
+			throw ApiException.badRequest("짧은 글은 " + MAX_NOTE + "자까지 적을 수 있어요");
+		}
+		return note.isEmpty() ? null : note;
 	}
 
 	static Music music(SendRequest r) {

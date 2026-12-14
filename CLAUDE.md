@@ -4,15 +4,17 @@
 
 ## 지금 상태 (2026-12-13)
 
-- 디자인 시안 완료. 프로젝트 뼈대, 시안의 부품 네 개(김 서린 창문, 3D 장면, 오르골, 눈), 화면 12개, 백엔드 API와 DB 스키마를 만들었다.
+- 디자인 시안 완료. 프로젝트 뼈대, 시안의 부품 다섯 개(김 서린 창문, 3D 장면, 오르골, 눈, 쪽지), 화면 12개, 백엔드 API와 DB 스키마를 만들었다.
 - 화면은 백엔드 API에 연결돼 있다 (`frontend/src/api/client.ts`). 화면을 보려면 백엔드도 띄워야 한다.
-- 카카오 로그인은 구현했지만 실제 카카오와는 확인하지 못했다 (앱 키가 없다). 서버에 키가 없으면 로그인 버튼이 로컬 개발용 로그인(`POST /api/auth/dev-login`)으로 동작한다. 로그인 버튼은 카카오 공식 이미지다 (`frontend/src/assets/kakao/`).
-- 화면 주소: `/` → `/login` → `/created`, `/to/:코드`(쓰기, 개발 서버에서 `?filled`를 붙이면 채워진 상태) → `/sent/:접수증번호`, `/location` → `/loading` → `/flight` → `/arrived`, `/inbox` → `/letters/:id` → `/letters/:id/guess`. `/inbox`·`/loading`·`/flight`·`/arrived`는 지금이 출발 전·비행 중·도착 후 중 어디인지에 따라 서로 알맞은 화면으로 보낸다. 도착한 뒤 그 기기에서 처음 오면 `/arrived`를 한 번 보여준다.
+- 카카오 로그인은 배포 서버에서 태균이 동작을 확인했다 (2026-12-14). 서버에 키가 없으면 로그인 버튼이 로컬 개발용 로그인(`POST /api/auth/dev-login`)으로 동작한다. 로그인 버튼은 카카오 공식 이미지다 (`frontend/src/assets/kakao/`).
+- 시안이 2026-12-14에 크게 바뀌어 반영했다: 편지 쓰기 3단계, 짧은 글 쪽지(100자, 그림·글 중 하나는 필수), 카카오톡 공유 버튼, 지구본 화면의 유리 카드, 봉투 "+N통", 어두운 창밖 풍경. 바뀐 내용은 `docs/02-design-handoff.md`.
+- 카카오톡 공유는 서버에 `KAKAO_JS_KEY`가 있을 때만 버튼이 나온다 (`frontend/src/lib/kakaoShare.ts`). 실제 카카오톡으로 보내지는지는 확인하지 못했다. 버튼 아이콘과 메시지 문구는 임시다 (`docs/03-open-questions.md` 31·32번).
+- 화면 주소: `/` → `/login` → `/created`, `/to/:코드`(쓰기 3단계, 개발 서버에서 `?filled`를 붙이면 채워진 상태, `&step=2`·`&step=3`으로 단계 지정) → `/sent/:접수증번호`, `/location` → `/loading` → `/flight` → `/arrived`, `/inbox` → `/letters/:id` → `/letters/:id/guess`. `/inbox`·`/loading`·`/flight`·`/arrived`는 지금이 출발 전·비행 중·도착 후 중 어디인지에 따라 서로 알맞은 화면으로 보낸다. 도착한 뒤 그 기기에서 처음 오면 `/arrived`를 한 번 보여준다.
 - 썰매는 12월 25일 0시에 출발하고, 편지함마다 한 번 정해 둔 시각(출발 1~5분 뒤)에 도착한다. 편지는 도착한 뒤에만 읽을 수 있다. 비행 화면은 서버 시계를 따라 실제 시간으로 난다.
 - 배달 뒤 화면(편지함·읽기·추리)을 로컬에서 보려면 `SANTAPOST_DELIVERY_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`처럼 배달 시각을 과거로 준다. 비행 화면을 보려면 1~2분 뒤의 시각을 준다.
 - 위치 화면은 기기 위치나 고른 도시를 0.1도 단위로 반올림해 편지함에 저장한다. 적재·비행 화면의 지구본과 비행 총 거리가 그 위치를 쓴다 (`frontend/src/lib/home.ts`). 위치가 없으면 `/loading`이 `/location`으로 보낸다.
 - 개발 서버에서 `/dev/fog`(창문 쓰기·재생·썸네일), `/dev/scenes`(3D 장면 8종), `/dev/music`(오르골)으로 부품을 확인할 수 있다 (배포 빌드에는 빠진다).
-- 정했지만 아직 만들지 않은 것이 있다 (`docs/03-open-questions.md`의 같은 이름 절): 비행 시간 2~5분, 횟수 제한, 창밖 풍경 어둡게, 편지 쓰기 단계 나누기, 처리방침 페이지, DB 백업, 1월 31일 종료.
+- 정했지만 아직 만들지 않은 것이 있다 (`docs/03-open-questions.md`의 같은 이름 절): 비행 시간 2~5분, 횟수 제한, 처리방침 페이지, DB 백업, 1월 31일 종료.
 - 오픈 목표일은 2026-12-18(금). 배달 시각은 12월 25일 0시(KST)로 고정이다.
 - 배포는 클라우드 가상 서버 한 대에 Docker Compose로 올리기로 했다 (2026-12-14). 배포 구성은 `deploy/`에 있고(`deploy/README.md`) 로컬 Docker에서만 띄워 봤다. 서비스 주소는 `https://taekyun.cloud`(카페24에서 구입), 클라우드는 Google Cloud 서울 리전. 서버(`santa-post`, 고정 IP `34.64.254.35`)와 DNS는 준비됐다. `main`에 푸시하면 GitHub Actions(`.github/workflows/deploy.yml`)가 검증 후 배포한다(문서만 바꾼 푸시는 제외). 값은 GitHub Secrets에 있다.
 
@@ -39,20 +41,20 @@
 
 | 주소 | 누가 | 하는 일 |
 |---|---|---|
-| `GET /api/me` | 누구나 | 로그인 여부, 내 편지함(`code`, `nickname`) |
+| `GET /api/me` | 누구나 | 로그인 여부, 내 편지함(`code`, `nickname`), 카카오톡 공유용 JavaScript 키(`kakaoJsKey`, 없으면 null) |
 | `GET /api/auth/kakao/start?nickname=` | 누구나 | 카카오 로그인 시작(화면 이동). 끝나면 `/created`로 돌아온다 |
 | `POST /api/auth/dev-login` `{nickname, account?}` | 개발 프로필만 | 카카오 없이 로그인 |
 | `POST /api/auth/logout` | 로그인 | 로그아웃 |
 | `GET /api/mailboxes/{code}` | 누구나 | 받는 사람 닉네임, 접수 중인지 |
 | `PATCH /api/mailboxes/me` `{nickname}` | 로그인 | 편지함 닉네임 바꾸기 |
 | `PUT /api/mailboxes/me/location` `{lat, lon}` | 로그인 | 썰매가 올 위치 정하기. 0.1도로 반올림해 저장하고 `GET /api/me`의 `mailbox.homeLat`·`homeLon`으로만 돌려준다 |
-| `POST /api/mailboxes/{code}/letters` | 누구나 | 편지 보내기 → 접수증. 25일 0시 뒤에는 403 `CLOSED` |
+| `POST /api/mailboxes/{code}/letters` | 누구나 | 편지 보내기 → 접수증. 창문 그림(`strokes`)과 짧은 글(`note`, 100자) 중 하나는 있어야 한다(없으면 400). 25일 0시 뒤에는 403 `CLOSED` |
 | `GET /api/receipts/{receiptId}` | 누구나 | 접수증 다시 보기 |
 | `GET /api/inbox` | 로그인 | 내 편지함. 출발 시각(`deliveryAt`)·도착 시각(`arrivalAt`)·서버 시각(`now`). 썰매 도착 전에는 통수만 |
-| `GET /api/letters/{id}` | 편지함 주인 | 편지 읽기. 썰매 도착 전에는 403 `NOT_DELIVERED` |
+| `GET /api/letters/{id}` | 편지함 주인 | 편지 읽기(획, 짧은 글 `note`, 힌트, 음악). 썰매 도착 전에는 403 `NOT_DELIVERED` |
 | `POST /api/letters/{id}/guesses` `{name}` | 편지함 주인 | 추리 한 번. 정답은 맞힌 뒤에만 응답에 들어간다 |
 
-- 배달 시각은 `santapost.delivery-at`(기본 2026-12-25 0시 KST), 카카오 키는 환경 변수 `KAKAO_CLIENT_ID`·`KAKAO_REDIRECT_URI`(선택 `KAKAO_CLIENT_SECRET`). 키가 없으면 카카오 로그인은 503 `KAKAO_NOT_CONFIGURED`.
+- 배달 시각은 `santapost.delivery-at`(기본 2026-12-25 0시 KST), 카카오 키는 환경 변수 `KAKAO_CLIENT_ID`·`KAKAO_REDIRECT_URI`(선택 `KAKAO_CLIENT_SECRET`). 키가 없으면 카카오 로그인은 503 `KAKAO_NOT_CONFIGURED`. 카카오톡 공유용 JavaScript 키는 `KAKAO_JS_KEY`(선택).
 - `./gradlew bootRun`은 `dev` 프로필로 떠서 개발용 로그인이 켜진다. 배포에서는 `prod` 프로필을 쓴다 (`application-prod.yaml`: 로그인 쿠키 HTTPS 전용, 프록시 헤더 신뢰).
 - 로그인 세션은 DB에 있다 (Spring Session JDBC, 테이블 `spring_session`). 서버를 다시 띄워도 로그인이 유지되고, 마지막 접속 뒤 30일 동안 남는다. 쿠키 이름은 `SESSION`.
 
@@ -82,10 +84,11 @@
 
 ## 그대로 옮겨 쓸 수 있는 시안 코드
 
-`design/source/`의 부품 네 개와 화면을 모두 React로 옮겼다.
+`design/source/`의 부품 다섯 개와 화면을 모두 React로 옮겼다.
 
-- 화면 → `frontend/src/screens/` (화면마다 파일 하나. `Screen.tsx`가 390×844 틀·눈·좁은 기기 축소, `ui.tsx`·`icons.ts`가 공통 부품·아이콘, `screens.css`가 공통 스타일, `Notice.tsx`가 불러오기 실패 화면). 시안의 상태 변형(WriteFilled, ReadPlaying·ReadDone·ReadRefog, GuessCorrect·GuessFail)은 같은 화면의 상태라 따로 없다. 정해지지 않아 임시로 둔 곳은 각 파일 머리의 ⚠ 주석에 적어 두었다.
+- 화면 → `frontend/src/screens/` (화면마다 파일 하나. `Screen.tsx`가 390×844 틀·눈·좁은 기기 축소(`fit`을 주면 화면 높이에 맞추고 안쪽 `.frame-scroll`만 스크롤: 쓰기·읽기), `ui.tsx`·`icons.ts`가 공통 부품·아이콘, `screens.css`가 공통 스타일, `Notice.tsx`가 불러오기 실패 화면). 시안의 상태 변형(WriteFilled·WriteSender·WriteMusic, SentHasInbox, Loading10, Arrived10, ReadPlaying·ReadDone·ReadRefog, GuessCorrect·GuessFail)은 같은 화면의 상태라 따로 없다. 정해지지 않아 임시로 둔 곳은 각 파일 머리의 ⚠ 주석에 적어 두었다.
 - `FogWindow.dc.html` — 옮김 → `frontend/src/components/fog/` (`FogWindow.tsx`가 React 부품, `FogEngine.ts`가 캔버스 로직, `strokes.ts`가 획 데이터 형식)
-- `Scene3D.dc.html` — 8종 전부 옮김 → `frontend/src/components/scene3d/` (`Scene3D.tsx`가 React 부품, `scenes.ts`·`globe.ts`·`villageScene.ts`가 장면, `models.ts`가 산타·순록·썰매, `kit.ts`가 조립 도구). 지구본의 집 위치는 `homeLat`·`homeLon` props로 받는다.
+- `Scene3D.dc.html` — 8종 전부 옮김 → `frontend/src/components/scene3d/` (`Scene3D.tsx`가 React 부품, `scenes.ts`·`globe.ts`·`villageScene.ts`가 장면, `models.ts`가 산타·순록·썰매, `kit.ts`가 조립 도구). 지구본의 집 위치는 `homeLat`·`homeLon`, 크기와 기울기는 `zoom`·`tilt` props로 받는다.
 - `Music.dc.html` — 옮김 → `frontend/src/components/music/` (`MusicPicker.tsx`가 곡 고르기·건반, `MusicBar.tsx`가 읽기 화면 재생 바, `musicBox.ts`가 소리, `songs.ts`가 곡 데이터). 선택은 `MusicChoice`(`song`, `melody`)로 주고받는다.
 - `Snow.dc.html` — 옮김 → `frontend/src/components/Snow.tsx`
+- `Note.dc.html` — 옮김 → `frontend/src/components/Note.tsx` (`NoteInput`이 쓰기 화면의 짧은 글 입력, `NoteCard`가 읽기 화면의 쪽지)

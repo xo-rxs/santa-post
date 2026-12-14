@@ -32,6 +32,7 @@
 |---|---|---|---|
 | `KAKAO_CLIENT_ID` | Secret | 카카오디벨로퍼스 앱의 REST API 키. 없으면 카카오 로그인이 꺼진 채로 배포된다 | 직접 |
 | `KAKAO_CLIENT_SECRET` | Secret | 카카오 앱에서 Client Secret을 켰을 때만 | 직접 |
+| `KAKAO_JS_KEY` | Secret | 카카오 앱의 JavaScript 키. 편지함 생성 완료 화면의 "카카오톡으로 공유" 버튼이 쓴다(화면에 그대로 내려가는 공개용 키). 없으면 버튼이 나오지 않는다. 카카오 앱의 JavaScript SDK 도메인에 서비스 주소도 등록해야 한다 | 직접 |
 | `POSTGRES_PASSWORD` | Secret | DB 비밀번호. 2026-12-14에 무작위 값으로 넣었다. **바꾸지 않는다** (DB를 처음 띄울 때만 적용돼서, 바꾸면 백엔드가 접속하지 못한다) | 넣어 둠 |
 | `DEPLOY_SSH_KEY` | Secret | 서버의 `deploy` 계정으로 들어가는 개인 키. 짝이 되는 공개 키는 서버의 `/home/deploy/.ssh/authorized_keys`에 있다 | 넣어 둠 |
 | `DEPLOY_KNOWN_HOSTS` | Variable | 서버의 SSH 호스트 키. 서버를 새로 만들면 바뀐다 | 넣어 둠 |

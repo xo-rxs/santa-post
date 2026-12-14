@@ -1,22 +1,55 @@
 // 02 편지함 생성 완료. 시안 design/source/Created.dc.html
 //
-// 링크는 "지금 주소/to/<편지함 코드>"다. 도메인은 아직 정해지지 않았다 (docs/03-open-questions.md 3번).
+// 링크는 "지금 주소/to/<편지함 코드>"다.
+// 공유는 세 가지: 카카오톡으로 공유(노란 버튼) · 링크 복사 · 다른 앱 공유(기기의 공유 시트).
+// 카카오톡 공유는 서버에 카카오 JavaScript 키가 있을 때만 버튼이 나온다 (lib/kakaoShare.ts).
+// 카카오톡을 열지 못하면(SDK를 못 불러왔거나 오류) 기기의 공유 시트로 대신 연다.
+//
+// ⚠ 시안에 없어 임시로 둔 것
+// - 카카오톡 버튼의 아이콘: 시안은 그림 자리만 비워 두었다. 카카오 로고를 직접 그리지 않기로 해서 지금은 글자만 있다.
+// - 카카오톡 메시지의 버튼 문구 "편지 쓰러 가기". 본문은 다른 앱 공유와 같은 문구다.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import Scene3D from '../components/scene3d/Scene3D'
 import { api } from '../api/client'
 import { useLoad } from '../api/useLoad'
+import { loadKakao, shareToKakaoTalk, type KakaoSdk } from '../lib/kakaoShare'
 import Notice from './Notice'
 import Screen from './Screen'
 import { ICON } from './icons'
 import { Icon, TopBar } from './ui'
 
+const SHARE_TEXT = '내 편지함에 편지를 보내줘!'
+
 export default function Created() {
   const me = useLoad(api.me)
   const [copied, setCopied] = useState(false)
   const timer = useRef(0)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const [opening, setOpening] = useState(false)
+  const openTimer = useRef(0)
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current)
+      window.clearTimeout(openTimer.current)
+    },
+    [],
+  )
+
+  // 버튼을 누른 순간 바로 카카오톡을 열 수 있게, 화면이 뜰 때 SDK를 미리 불러 둔다.
+  const jsKey = me.data?.kakaoJsKey
+  const [kakao, setKakao] = useState<KakaoSdk>()
+  useEffect(() => {
+    if (!jsKey) return
+    let alive = true
+    loadKakao(jsKey).then(
+      (k) => alive && setKakao(k),
+      (e) => console.warn('카카오톡 공유를 준비하지 못했어요', e),
+    )
+    return () => {
+      alive = false
+    }
+  }, [jsKey])
 
   const mailbox = me.data?.mailbox
   const owner = mailbox?.nickname ?? ''
@@ -36,10 +69,27 @@ export default function Created() {
 
   const share = () => {
     if (typeof navigator.share === 'function') {
-      navigator.share({ title: '산타 우편', text: '내 편지함에 편지를 보내줘!', url }).catch(() => {})
+      navigator.share({ title: '산타 우편', text: SHARE_TEXT, url }).catch(() => {})
       return
     }
     copy()
+  }
+
+  const shareKakao = () => {
+    if (!kakao) {
+      share()
+      return
+    }
+    try {
+      shareToKakaoTalk(kakao, SHARE_TEXT, url, '편지 쓰러 가기')
+    } catch (e) {
+      console.warn('카카오톡 공유를 열지 못했어요', e)
+      share()
+      return
+    }
+    setOpening(true)
+    window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => setOpening(false), 1600)
   }
 
   if (me.error) return <Notice error={me.error} />
@@ -50,7 +100,7 @@ export default function Created() {
     <Screen snow={55}>
       <TopBar title="산타 우편" back={{ to: '/', label: '뒤로' }} />
 
-      <div className="rel col" style={{ alignItems: 'center', padding: '12px 24px 24px', gap: 20 }}>
+      <div className="rel col" style={{ alignItems: 'center', padding: '12px 24px 24px', gap: 16 }}>
         <div style={{ margin: '-8px 0 -14px' }}>
           <Scene3D scene="mailbox" width={300} height={228} />
         </div>
@@ -71,16 +121,21 @@ export default function Created() {
           >
             {shown}
           </div>
+          {jsKey && (
+            <button type="button" className="btn kakao-share" onClick={shareKakao}>
+              {opening ? '카카오톡 여는 중…' : '카카오톡으로 공유'}
+            </button>
+          )}
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" className="btn btn-primary" onClick={copy} style={{ flex: 1, height: 52, boxShadow: 'none' }}>
+            <button type="button" className="btn btn-secondary" onClick={copy} style={{ flex: 1, height: 48 }}>
               <Icon size={20} d="M5 15V5a2 2 0 0 1 2-2h8">
                 <rect x="9" y="9" width="11" height="11" rx="2" />
               </Icon>
               {copied ? '복사됐어요' : '링크 복사'}
             </button>
-            <button type="button" className="btn btn-secondary" onClick={share} style={{ flex: 1, fontSize: 19 }}>
+            <button type="button" className="btn btn-secondary" onClick={share} style={{ flex: 1, height: 48 }}>
               <Icon size={20} d={ICON.share} />
-              공유하기
+              다른 앱 공유
             </button>
           </div>
         </div>

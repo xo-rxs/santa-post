@@ -22,6 +22,10 @@ type LiveProps = CommonProps & {
   /** 지구본: 받는 사람 집 위치. 기본값은 시안의 서울 근처 값. */
   homeLat?: number
   homeLon?: number
+  /** 지구본: 크기 배율. 화면마다 다르다 (위치 1.2, 적재·비행 1.36) */
+  zoom?: number
+  /** 지구본: 내려다보는 기울기(도). 화면마다 다르다 (위치 28, 적재·비행 42) */
+  tilt?: number
   /** 산타: reveal(손 흔듦) / secret(뒤돌아섬) */
   variant?: 'reveal' | 'secret'
   /** 썰매: 달 추가 */
@@ -64,6 +68,8 @@ function LiveScene({
   follow = false,
   homeLat = 38.6,
   homeLon = 127,
+  zoom = 1,
+  tilt = 60,
   variant = 'reveal',
   moon = false,
   animate = true,
@@ -113,6 +119,8 @@ function LiveScene({
           moon,
           homeLat,
           homeLon,
+          zoom: Math.max(0.5, zoom),
+          tilt,
           live: () => live.current,
           input: input.current,
         })
@@ -193,7 +201,7 @@ function LiveScene({
       redraw.current = null
       dispose()
     }
-  }, [scene, width, height, variant, moon, homeLat, homeLon, animate, time])
+  }, [scene, width, height, variant, moon, homeLat, homeLon, zoom, tilt, animate, time])
 
   const locked = !drag || (scene === 'globe' && mode === 'flight' && follow)
 

@@ -70,7 +70,7 @@ export default function Guess() {
 
   return (
     <Screen snow={correct ? 110 : 45} snowGold={correct ? 0.3 : 0} snowBurst={correct ? burst : 0}>
-      <TopBar title="보낸 산타 맞혀보기" size={19} heading back={{ to: readPath, label: '편지로 돌아가기' }} />
+      <TopBar title="보낸 산타 맞혀보기" size={19} heading fade back={{ to: readPath, label: '편지로 돌아가기' }} />
 
       {guess.guessStatus === 'guessing' && (
         <div className="rel col" style={{ padding: '12px 24px 24px', gap: 20 }}>
@@ -144,15 +144,19 @@ export default function Guess() {
           <div className="rel">
             <Scene3D scene="santa" variant="reveal" width={300} height={320} />
           </div>
-          <div className="rel col" style={{ gap: 6 }}>
-            <p className="jua gold" style={{ margin: 0, fontSize: 17, letterSpacing: '0.08em' }}>
-              정답이에요!
-            </p>
-            <p style={{ margin: 0, fontSize: 16, color: 'rgba(246,242,234,0.86)' }}>이 편지를 보낸 산타는</p>
-            <h2 className="gold" style={{ fontSize: 42, lineHeight: 1.2 }}>
-              {guess.senderName}
-            </h2>
-            <p className="sub">{guess.tries === 1 ? '한 번에' : `${guess.tries}번 만에`} 맞혔어요. 이제 편지함에 이름이 보여요</p>
+          <div className="rel">
+            {/* 터지는 금색 눈 위에서도 글자가 읽히도록 뒤를 어둡게 받친다. */}
+            <div aria-hidden="true" className="abs" style={{ left: -48, right: -48, top: -26, bottom: -26, background: 'radial-gradient(closest-side, rgba(8,18,38,0.94) 58%, rgba(8,18,38,0))' }} />
+            <div className="rel col" style={{ gap: 6 }}>
+              <p className="jua gold" style={{ margin: 0, fontSize: 17, letterSpacing: '0.08em' }}>
+                정답이에요!
+              </p>
+              <p style={{ margin: 0, fontSize: 16, color: 'rgba(246,242,234,0.86)' }}>이 편지를 보낸 산타는</p>
+              <h2 className="gold" style={{ fontSize: 42, lineHeight: 1.2 }}>
+                {guess.senderName}
+              </h2>
+              <p className="sub">{guess.tries === 1 ? '한 번에' : `${guess.tries}번 만에`} 맞혔어요. 이제 편지함에 이름이 보여요</p>
+            </div>
           </div>
           <div className="rel col" style={{ alignSelf: 'stretch', gap: 10 }}>
             {next && (
@@ -160,7 +164,7 @@ export default function Guess() {
                 다음 편지 열기
               </Link>
             )}
-            <Link to="/inbox" className={next ? 'btn btn-secondary' : 'btn btn-primary'}>
+            <Link to="/inbox" className={next ? 'btn btn-secondary' : 'btn btn-primary'} style={next ? { background: 'rgba(8,18,38,0.86)' } : undefined}>
               내 편지함으로
             </Link>
           </div>

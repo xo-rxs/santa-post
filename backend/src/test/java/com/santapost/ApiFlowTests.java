@@ -37,7 +37,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 /** 편지함 만들기 → 편지 보내기 → 배달 전 차단 → 배달 뒤 읽기·추리까지 API 흐름. */
 @Import({ TestcontainersConfiguration.class, ApiFlowTests.MovableClockConfig.class })
 @SpringBootTest(properties = { "santapost.dev-login=true", "santapost.delivery-at=2026-12-25T00:00:00+09:00",
-		"santapost.kakao.client-id=test-key",
+		"santapost.kakao.client-id=test-key", "santapost.kakao.js-key=test-js-key",
 		"santapost.kakao.redirect-uri=http://localhost:5173/api/auth/kakao/callback" })
 @AutoConfigureMockMvc
 class ApiFlowTests {
@@ -215,7 +215,10 @@ class ApiFlowTests {
 
 	@Test
 	void anonymousVisitorIsNotLoggedIn() throws Exception {
-		mvc.perform(get("/api/me")).andExpect(jsonPath("$.loggedIn").value(false));
+		mvc.perform(get("/api/me"))
+			.andExpect(jsonPath("$.loggedIn").value(false))
+			// 카카오톡 공유에 쓰는 JavaScript 키는 로그인하지 않아도 내려 준다 (숨기는 값이 아니다).
+			.andExpect(jsonPath("$.kakaoJsKey").value("test-js-key"));
 		mvc.perform(get("/api/inbox")).andExpect(status().isUnauthorized());
 	}
 
@@ -327,6 +330,7 @@ class ApiFlowTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.hints[0]").value("같은 반"))
 			.andExpect(jsonPath("$.strokes.length()").value(2))
+			.andExpect(jsonPath("$.note").doesNotExist())
 			.andExpect(jsonPath("$.senderName").doesNotExist());
 		mvc.perform(post("/api/mailboxes/{code}/letters", owner.code()).contentType(MediaType.APPLICATION_JSON)
 			.content(letter(true, null)))
@@ -418,10 +422,51 @@ class ApiFlowTests {
 		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(huge))
 			.andExpect(status().isContentTooLarge())
 			.andExpect(jsonPath("$.code").value("TOO_LARGE"));
-		// 빈 창문은 받는다 (시안에 검증이 없다).
+		// 그림도 글도 없으면 받지 않는다. 공백뿐인 쪽지는 없는 것으로 본다.
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(noteOnly(null)))
+			.andExpect(status().isBadRequest());
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(noteOnly(" \\n ")))
+			.andExpect(status().isBadRequest());
+		// 쪽지는 100자까지
+		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(noteOnly("가".repeat(101))))
+			.andExpect(status().isBadRequest());
 		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"anonymous\":true,\"hints\":[\"\",\"\",\"\"],\"music\":{\"song\":\"silent\",\"melody\":[]},\"strokes\":[]}"))
-			.andExpect(status().isCreated());
+			.content(letter(true, null).replace("\"strokes\"", "\"note\": \"" + "가".repeat(101) + "\", \"strokes\"")))
+			.andExpect(status().isBadRequest());
+	}
+
+	/** 창문은 비우고 쪽지만 쓴 편지. note는 JSON 문자열 안에 들어갈 모양으로 준다. */
+	static String noteOnly(String note) {
+		return """
+				{"anonymous": true, "hints": ["", "", ""], "music": {"song": "silent", "melody": []},
+				 "strokes": [], "note": %s}
+				""".formatted(note == null ? "null" : "\"" + note + "\"");
+	}
+
+	@Test
+	void noteIsDeliveredWithOrWithoutDrawing() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		// 쪽지만 쓴 편지 (100자 꽉 채움, 줄바꿈 포함). 앞뒤 공백은 빼고 저장한다.
+		String hundred = "가".repeat(49) + "\\n" + "나".repeat(50);
+		send(owner.code(), noteOnly("  " + hundred + "  "));
+		// 그림과 쪽지를 함께 쓴 편지
+		send(owner.code(), letter(false, "눈사람 장인").replace("\"strokes\"", "\"note\": \"메리 크리스마스!\", \"strokes\""));
+
+		// 배달 전 편지함에는 통수만 있고 쪽지는 어디에도 없다.
+		mvc.perform(get("/api/inbox").cookie(owner.cookie()))
+			.andExpect(jsonPath("$.count").value(2))
+			.andExpect(jsonPath("$.letters.length()").value(0));
+
+		long first = letterId(owner, 0);
+		mvc.perform(get("/api/letters/{id}", first).cookie(owner.cookie()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.strokes.length()").value(0))
+			.andExpect(jsonPath("$.note").value("가".repeat(49) + "\n" + "나".repeat(50)));
+		mvc.perform(get("/api/letters/{id}", letterId(owner, 1)).cookie(owner.cookie()))
+			.andExpect(jsonPath("$.strokes.length()").value(2))
+			.andExpect(jsonPath("$.note").value("메리 크리스마스!"));
+		// 목록에는 쪽지가 실리지 않는다.
+		mvc.perform(get("/api/inbox").cookie(owner.cookie())).andExpect(jsonPath("$.letters[0].note").doesNotExist());
 	}
 
 	org.springframework.test.web.servlet.ResultActions guess(Owner owner, long id, String name) throws Exception {

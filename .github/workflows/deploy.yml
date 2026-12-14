@@ -83,6 +83,7 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           KAKAO_CLIENT_ID: ${{ secrets.KAKAO_CLIENT_ID }}
           KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
           SANTAPOST_DELIVERY_AT: ${{ vars.SANTAPOST_DELIVERY_AT }}
         run: |
           if [ -z "$POSTGRES_PASSWORD" ]; then
@@ -97,6 +98,7 @@ jobs:
             echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
             echo "KAKAO_CLIENT_ID=$KAKAO_CLIENT_ID"
             echo "KAKAO_CLIENT_SECRET=$KAKAO_CLIENT_SECRET"
+            echo "KAKAO_JS_KEY=$KAKAO_JS_KEY"
             if [ -n "$SANTAPOST_DELIVERY_AT" ]; then
               echo "SANTAPOST_DELIVERY_AT=$SANTAPOST_DELIVERY_AT"
             fi

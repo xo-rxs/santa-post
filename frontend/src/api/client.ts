@@ -13,6 +13,8 @@ export type Me = {
   devLogin: boolean
   /** 카카오 로그인이 설정돼 있는지 */
   kakaoLogin: boolean
+  /** 카카오톡 공유에 쓰는 JavaScript 키. 서버에 설정이 없으면 null (공유 버튼을 숨긴다) */
+  kakaoJsKey: string | null
   /** homeLat·homeLon은 받는 사람 위치(0.1도 단위). 아직 고르지 않았으면 null */
   mailbox: { code: string; nickname: string; homeLat: number | null; homeLon: number | null } | null
 }
@@ -30,7 +32,10 @@ export type SendRequest = {
   senderName: string | null
   hints: string[]
   music: MusicChoice
+  /** 창문에 쓴 획. 쪽지가 있으면 비어도 된다. */
   strokes: Letter
+  /** 창문 아래 끼워 두는 짧은 글 (100자까지). 쓰지 않았으면 null */
+  note: string | null
 }
 
 export type Receipt = {
@@ -86,6 +91,8 @@ export type LetterDetail = {
   hints: string[]
   music: MusicChoice
   strokes: Letter
+  /** 창문 아래 끼워 둔 짧은 글. 없으면 null */
+  note: string | null
 }
 
 export type GuessResult = Pick<LetterDetail, 'guessStatus' | 'lives' | 'tries' | 'senderName'>

@@ -1,5 +1,6 @@
 // 눈 내린 밤 마을(정지 장면). 시안 Scene3D의 `village` / `window` 장면.
 // 움직이지 않으므로 한 번만 그려 2D 캔버스로 돌려주고, WebGL 컨텍스트는 바로 놓는다.
+// 창문(window) 장면은 김에 쓴 글씨가 잘 보이도록 조명을 낮추고 아래쪽을 더 어둡게 덮는다.
 
 import * as T from 'three'
 import { C, createKit, createRenderer, type Vec3 } from './kit'
@@ -70,11 +71,16 @@ export function renderVillage(variant: VillageVariant, pw: number, ph: number): 
     [2.5, 0.4, 1.8],
   ]
   glows.forEach((q) => {
-    const pl = new T.PointLight(0xf5c451, 0.8, 3.4)
+    const pl = new T.PointLight(0xf5c451, win ? 0.45 : 0.8, 3.4)
     pl.position.set(q[0], q[1], q[2])
     scene.add(pl)
   })
-  lights(scene, { sky: 0x8fa9e8, ground: 0x22346b, hemi: 0.72, keyC: 0xdce7ff, key: 0.95, keyP: [5, 8, 4], shadow: 7, rim: 0.4 })
+  lights(
+    scene,
+    win
+      ? { sky: 0x7f9be0, ground: 0x101a3c, hemi: 0.2, keyC: 0xc4d4ff, key: 0.22, keyP: [5, 8, 4], shadow: 7, rim: 0.2 }
+      : { sky: 0x8fa9e8, ground: 0x22346b, hemi: 0.72, keyC: 0xdce7ff, key: 0.95, keyP: [5, 8, 4], shadow: 7, rim: 0.4 },
+  )
 
   if (win) {
     cam.position.set(0.5, 2.75, 13.5)
@@ -98,6 +104,14 @@ export function renderVillage(variant: VillageVariant, pw: number, ph: number): 
   try {
     r.render(scene, cam)
     ctx.drawImage(r.domElement, 0, 0)
+    if (win) {
+      // 눈밭이 밝아 글씨가 묻히는 아래쪽 절반을 남색으로 덮는다.
+      const gr = ctx.createLinearGradient(0, ph * 0.48, 0, ph)
+      gr.addColorStop(0, 'rgba(8,18,38,0)')
+      gr.addColorStop(1, 'rgba(8,18,38,0.5)')
+      ctx.fillStyle = gr
+      ctx.fillRect(0, ph * 0.48, pw, ph * 0.52)
+    }
   } finally {
     r.dispose()
     r.forceContextLoss()

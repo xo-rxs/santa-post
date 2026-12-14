@@ -13,6 +13,7 @@ import com.santapost.letter.LetterDtos.Inbox;
 import com.santapost.letter.LetterDtos.Music;
 import com.santapost.letter.LetterDtos.Receipt;
 import com.santapost.letter.LetterDtos.SendRequest;
+import com.santapost.letter.LetterDtos.Stroke;
 import com.santapost.letter.LetterDtos.Summary;
 import com.santapost.mailbox.Mailbox;
 import com.santapost.mailbox.MailboxRepository;
@@ -49,7 +50,7 @@ class LetterService {
 		return !clock.instant().isBefore(mailbox.arrivalAt(props.deliveryInstant()));
 	}
 
-	/** 편지 보내기. 로그인 없이 부른다. 배달 시각이 지나면 받지 않는다. */
+	/** 편지 보내기. 로그인 없이 부른다. 배달 시각이 지나면 받지 않는다. 창문 그림과 쪽지 중 하나는 있어야 한다. */
 	@Transactional
 	Receipt send(String code, SendRequest request) {
 		Mailbox mailbox = mailboxes.findByCode(code).orElseThrow(() -> ApiException.notFound("편지함을 찾을 수 없어요"));
@@ -57,9 +58,14 @@ class LetterService {
 			throw new ApiException(HttpStatus.FORBIDDEN, "CLOSED", "12월 25일 0시에 접수가 마감됐어요");
 		}
 		Music music = LetterValidator.music(request);
+		List<Stroke> strokes = LetterValidator.strokes(request);
+		String note = LetterValidator.note(request);
+		if (strokes.isEmpty() && note == null) {
+			throw ApiException.badRequest("그림이나 글 중 하나는 있어야 보낼 수 있어요");
+		}
 		Letter letter = letters.save(new Letter(mailbox.getId(), LetterValidator.senderName(request),
 				LetterValidator.hints(request), music.song(), LetterValidator.melodyText(music),
-				json.writeValueAsString(LetterValidator.strokes(request)), clock.instant()));
+				json.writeValueAsString(strokes), note, clock.instant()));
 		return receipt(letter, mailbox);
 	}
 
@@ -95,7 +101,7 @@ class LetterService {
 	Detail read(Long userId, long letterId) {
 		Letter l = mine(userId, letters.findById(letterId).orElse(null));
 		return new Detail(l.getId(), l.getGuessStatus(), l.getLives(), l.getGuessTries(), revealedName(l),
-				l.getHints(), music(l), json.readTree(l.getStrokes()));
+				l.getHints(), music(l), json.readTree(l.getStrokes()), l.getNote());
 	}
 
 	@Transactional

@@ -43,8 +43,8 @@ export default function Flight() {
     <Screen
       snow={45}
       back={
-        <div className="abs" style={{ left: 0, top: 0 }}>
-          <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} homeLat={mailbox.homeLat} homeLon={mailbox.homeLon} width={390} height={560} />
+        <div className="abs" style={{ left: 0, top: 40 }}>
+          <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} zoom={1.36} tilt={42} homeLat={mailbox.homeLat} homeLon={mailbox.homeLon} width={390} height={760} />
         </div>
       }
     >
@@ -53,14 +53,14 @@ export default function Flight() {
         {arrived ? '굴뚝 도착' : '비행 중 · 자정 출발'}
       </div>
 
-      <div className="abs card col" style={{ left: 16, right: 16, bottom: 16, padding: 20, gap: 16, background: 'rgba(19,48,107,0.55)' }}>
+      <div className="abs glass col" style={{ left: 16, right: 16, bottom: 16, padding: 20, gap: 16 }}>
         <div className="col" style={{ gap: 8 }}>
           <div className="jua" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14, color: 'rgba(246,242,234,0.86)' }}>
             <span>북극 우체국</span>
             <span>우리 집</span>
           </div>
           <div role="progressbar" aria-label="배달 진행률" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="rel" style={{ height: 12, borderRadius: 6, background: 'rgba(8,18,38,0.7)', border: '1px solid rgba(246,242,234,0.14)' }}>
-            <div className="abs" style={{ left: 0, top: 0, bottom: 0, width: `${percent}%`, borderRadius: 6, background: 'linear-gradient(90deg, #F5C451, #E5484D)' }} />
+            <div className="abs" style={{ left: 0, top: 0, bottom: 0, width: `${percent}%`, borderRadius: 6, background: '#E5484D' }} />
             <div aria-hidden="true" className="abs" style={{ top: '50%', left: `${percent}%`, width: 18, height: 18, margin: '-9px 0 0 -9px', borderRadius: '50%', background: '#F6F2EA', border: '3px solid #E5484D' }} />
           </div>
         </div>
@@ -80,19 +80,20 @@ export default function Flight() {
           </div>
         </div>
 
-        <div role="group" aria-label="지구본 시점" className="seg" style={{ background: 'rgba(8,18,38,0.5)' }}>
-          <button type="button" aria-pressed={follow} onClick={() => setFollow(true)}>
-            썰매 따라가기
-          </button>
-          <button type="button" aria-pressed={!follow} onClick={() => setFollow(false)}>
-            자유 시점
-          </button>
-        </div>
-
-        {arrived && (
-          <Link to="/arrived" className="btn btn-primary" style={{ boxShadow: 'none' }}>
+        {/* 도착하면 시점 고르기 자리에 "굴뚝 도착 보기"가 들어온다. */}
+        {arrived ? (
+          <Link to="/arrived" className="btn btn-primary" style={{ height: 52, boxShadow: 'none' }}>
             굴뚝 도착 보기
           </Link>
+        ) : (
+          <div role="group" aria-label="지구본 시점" className="seg" style={{ background: 'rgba(8,18,38,0.5)' }}>
+            <button type="button" aria-pressed={follow} onClick={() => setFollow(true)}>
+              썰매 따라가기
+            </button>
+            <button type="button" aria-pressed={!follow} onClick={() => setFollow(false)}>
+              자유 시점
+            </button>
+          </div>
         )}
       </div>
     </Screen>

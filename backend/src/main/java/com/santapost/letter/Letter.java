@@ -56,6 +56,10 @@ public class Letter {
 	@Column(nullable = false, columnDefinition = "text")
 	private String strokes;
 
+	/** 창문 아래 끼워 둔 짧은 글. 쓰지 않았으면 null. */
+	@Column(length = 100)
+	private String note;
+
 	@Column(name = "guess_status", nullable = false, length = 10)
 	private String guessStatus;
 
@@ -69,7 +73,7 @@ public class Letter {
 	}
 
 	Letter(Long mailboxId, String senderName, List<String> hints, String musicSong, String musicMelody, String strokes,
-			Instant now) {
+			String note, Instant now) {
 		this.receiptId = UUID.randomUUID();
 		this.mailboxId = mailboxId;
 		this.anonymous = senderName == null;
@@ -80,6 +84,7 @@ public class Letter {
 		this.musicSong = musicSong;
 		this.musicMelody = musicMelody;
 		this.strokes = strokes;
+		this.note = note;
 		// 익명 편지는 맞힐 이름이 없어서 추리 대상이 아니다.
 		this.guessStatus = this.anonymous ? NONE : GUESSING;
 		this.createdAt = now;
@@ -137,6 +142,10 @@ public class Letter {
 
 	String getStrokes() {
 		return strokes;
+	}
+
+	String getNote() {
+		return note;
 	}
 
 	String getGuessStatus() {
