@@ -1,0 +1,59 @@
+# 배포용 구성. 서버 한 대에서 화면(Caddy)·백엔드·DB를 함께 띄운다.
+# 쓰는 법은 deploy/README.md. 값은 같은 폴더의 .env에서 읽는다 (.env.example 참고).
+name: santapost
+
+services:
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?서비스 도메인을 .env의 DOMAIN에 적어 주세요}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      - './Caddyfile:/etc/caddy/Caddyfile:ro'
+      # 받은 인증서를 보관한다. 지우면 다시 받아야 하고, 너무 자주 받으면 발급이 막힌다.
+      - 'caddy_data:/data'
+      - 'caddy_config:/config'
+    depends_on:
+      - backend
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/santapost
+      SPRING_DATASOURCE_USERNAME: santapost
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?DB 비밀번호를 .env의 POSTGRES_PASSWORD에 적어 주세요}
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
+      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
+      # 카카오 앱에 등록하는 Redirect URI와 글자 하나까지 같아야 한다.
+      KAKAO_REDIRECT_URI: https://${DOMAIN}/api/auth/kakao/callback
+      SANTAPOST_DELIVERY_AT: ${SANTAPOST_DELIVERY_AT:-2026-12-25T00:00:00+09:00}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: santapost
+      POSTGRES_USER: santapost
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?DB 비밀번호를 .env의 POSTGRES_PASSWORD에 적어 주세요}
+      TZ: Asia/Seoul
+    # 포트를 밖으로 열지 않는다. 백엔드만 내부 네트워크로 접속한다.
+    volumes:
+      - 'pgdata:/var/lib/postgresql/data'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U santapost -d santapost']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

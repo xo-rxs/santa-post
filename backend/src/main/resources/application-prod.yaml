@@ -1,0 +1,15 @@
+# 배포용 (`deploy/compose.yaml`이 SPRING_PROFILES_ACTIVE=prod로 띄운다).
+# HTTPS는 앞단의 Caddy가 맡고, 이 서버는 그 뒤에서 HTTP로만 요청을 받는다.
+server:
+  # Caddy가 넘겨주는 X-Forwarded-* 헤더를 믿는다 (원래 주소가 https라는 것을 알아야 한다).
+  forward-headers-strategy: native
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        # 로그인 쿠키는 HTTPS로만 보낸다.
+        secure: true
+
+santapost:
+  # 개발용 로그인은 배포에서 절대 켜지 않는다.
+  dev-login: false
