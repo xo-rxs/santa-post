@@ -1,0 +1,120 @@
+# main에 올라온 변경을 검증한 뒤 서버에 배포한다. 쓰는 법은 deploy/README.md.
+# 필요한 값: Secrets의 DEPLOY_SSH_KEY·POSTGRES_PASSWORD·KAKAO_CLIENT_ID(선택 KAKAO_CLIENT_SECRET),
+# Variables의 DEPLOY_KNOWN_HOSTS(선택 SANTAPOST_DELIVERY_AT).
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+  # 코드를 바꾸지 않고 다시 배포할 때 (Secrets 값만 바꿨을 때 등). Actions 화면의 Run workflow.
+  workflow_dispatch:
+
+# 배포가 겹치지 않게 한 번에 하나만 돈다. 돌고 있는 배포는 끊지 않는다.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOMAIN: taekyun.cloud
+  DEPLOY_HOST: 34.64.254.35
+  DEPLOY_USER: deploy
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # 테스트는 Testcontainers로 PostgreSQL을 띄운다. 러너에 Docker가 있다.
+      - name: 백엔드 빌드와 테스트
+        working-directory: backend
+        run: ./gradlew --no-daemon build
+      - name: 프론트엔드 빌드와 린트
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm run lint
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SSH 준비
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # 서버의 호스트 키를 미리 적어 둔 값과 대조한다. 다르면 접속하지 않는다.
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: 파일 올리기
+        run: |
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p ~/santa-post'
+          # 이미지 빌드에 쓰는 폴더만 올린다. 서버의 .env는 건드리지 않는다.
+          rsync -az --delete --exclude 'deploy/.env' \
+            frontend backend deploy "$DEPLOY_USER@$DEPLOY_HOST:santa-post/"
+
+      - name: 값 적기 (.env)
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          KAKAO_CLIENT_ID: ${{ secrets.KAKAO_CLIENT_ID }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          SANTAPOST_DELIVERY_AT: ${{ vars.SANTAPOST_DELIVERY_AT }}
+        run: |
+          if [ -z "$POSTGRES_PASSWORD" ]; then
+            echo "::error::Secrets에 POSTGRES_PASSWORD가 없습니다."
+            exit 1
+          fi
+          if [ -z "$KAKAO_CLIENT_ID" ]; then
+            echo "::warning::Secrets에 KAKAO_CLIENT_ID가 없습니다. 카카오 로그인이 꺼진 채로 배포됩니다."
+          fi
+          {
+            echo "DOMAIN=$DOMAIN"
+            echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
+            echo "KAKAO_CLIENT_ID=$KAKAO_CLIENT_ID"
+            echo "KAKAO_CLIENT_SECRET=$KAKAO_CLIENT_SECRET"
+            if [ -n "$SANTAPOST_DELIVERY_AT" ]; then
+              echo "SANTAPOST_DELIVERY_AT=$SANTAPOST_DELIVERY_AT"
+            fi
+          } | ssh "$DEPLOY_USER@$DEPLOY_HOST" 'umask 077 && cat > ~/santa-post/deploy/.env'
+
+      - name: 띄우기
+        run: |
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" '
+            set -e
+            cd ~/santa-post/deploy
+            docker compose up -d --build --remove-orphans
+            docker image prune -f > /dev/null
+            docker compose ps
+          '
+
+      - name: 확인
+        run: |
+          # 백엔드가 뜨고 인증서가 발급될 때까지 기다린다 (첫 배포는 더 걸린다).
+          curl --fail --silent --show-error --retry 30 --retry-delay 5 --retry-all-errors \
+            "https://$DOMAIN/api/me"
+          echo
