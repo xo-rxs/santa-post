@@ -69,7 +69,7 @@ body{margin:0}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["write","play","thumb"],"default":"write"},"preset":{"editor":"enum","options":["empty","written"],"default":"written"},"stage":{"editor":"enum","options":["fog","playing","done","refog"],"default":"fog"},"progress":{"editor":"range","min":0,"max":1,"step":0.05,"default":0.5},"width":{"editor":"int","default":342},"height":{"editor":"int","default":430},"playToken":{"editor":null,"default":0},"onDone":{"editor":null},"useSaved":{"editor":"boolean","default":false},"$preview":{"width":342,"height":498}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["write","play","thumb"],"default":"write"},"preset":{"editor":"enum","options":["empty","written"],"default":"written"},"stage":{"editor":"enum","options":["fog","playing","done","refog"],"default":"fog"},"progress":{"editor":"range","min":0,"max":1,"step":0.05,"default":0.5},"width":{"editor":"int","default":342},"height":{"editor":"int","default":430},"playToken":{"editor":null,"default":0},"onDone":{"editor":null},"onChange":{"editor":null},"useSaved":{"editor":"boolean","default":false},"$preview":{"width":342,"height":498}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -181,6 +181,7 @@ class Component extends DCLogic {
       this.resetFog(); this.drawAllInstant(); this.compose();
       const empty = this.strokes.length === 0;
       if (empty !== this.state.empty) this.setState({ empty: empty });
+      this.notify();
       return;
     }
     this.strokes = this.loadStrokes();
@@ -224,6 +225,8 @@ class Component extends DCLogic {
     x.drawImage(this.fogImg, 0, 0);
     x.globalCompositeOperation = 'destination-out';
     x.drawImage(this.mask, 0, 0);
+    x.globalCompositeOperation = 'destination-over';
+    x.fillStyle = 'rgba(8,18,38,0.3)'; x.fillRect(0, 0, this.cf.width, this.cf.height);
     x.restore();
   }
 
@@ -419,8 +422,10 @@ class Component extends DCLogic {
     this.busy = true;
     this.refogAnim(1, () => { this.strokes = []; this.resetFog(); this.compose(); this.busy = false; this.save(); this.setState({ empty: true }); });
   }
+  notify() { if (typeof this.props.onChange === 'function') this.props.onChange(this.strokes.length); }
   save() {
     if ((this.props.mode ?? 'write') !== 'write') return;
+    this.notify();
     try {
       const data = this.strokes.map((s) => ({ w: s.w, start: s.start, pts: s.pts.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y), t: p.t })) }));
       window.localStorage.setItem('santa-post-strokes', JSON.stringify(data));

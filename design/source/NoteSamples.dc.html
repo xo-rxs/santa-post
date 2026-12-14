@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>짧은 글 쪽지 · 글자 수 비교</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0;background:#081226}
+a{color:#F5C451}a:hover{color:#FFD97A}
+textarea::placeholder{color:rgba(246,242,234,.5)}
+textarea:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1138px; min-height: 640px; box-sizing: border-box; padding: 28px 24px 32px; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start">
+  <div style="display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.2; color: #F5C451">30자</h2>
+      <span style="font-size: 15px; color: rgba(246,242,234,0.84)">두 문장쯤</span>
+    </div>
+    <dc-import name="Note" limit="30" mode="both" width="342" hint-size="342px,330px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.2; color: #F5C451">50자</h2>
+      <span style="font-size: 15px; color: rgba(246,242,234,0.84)">짧은 세 문장</span>
+    </div>
+    <dc-import name="Note" limit="50" mode="both" width="342" hint-size="342px,400px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.2; color: #F5C451">100자</h2>
+      <span style="font-size: 15px; color: rgba(246,242,234,0.84)">넉넉한 세 문장</span>
+    </div>
+    <dc-import name="Note" limit="100" mode="both" width="342" hint-size="342px,540px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1138,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

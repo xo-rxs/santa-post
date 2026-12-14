@@ -38,24 +38,48 @@
    "x": 1410,
    "y": 0,
    "w": 390,
-   "h": 1720,
-   "title": "03 편지 쓰기 · 빈 창문",
+   "h": 1060,
+   "title": "03 편지 쓰기 ① 창문과 짧은 글 · 빈 창문",
    "is_interactive": true
   },
   "WriteFilled.dc.html": {
    "x": 1880,
    "y": 0,
    "w": 390,
-   "h": 1720,
-   "title": "03 편지 쓰기 · 손글씨 쓴 창문",
+   "h": 1060,
+   "title": "03 편지 쓰기 ① 창문과 짧은 글 · 손글씨 쓴 창문",
    "is_interactive": true
   },
-  "Sent.dc.html": {
+  "WriteSender.dc.html": {
    "x": 2350,
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "04 보내기 완료",
+   "title": "03 편지 쓰기 ② 보내는 이름·힌트",
+   "is_interactive": true
+  },
+  "WriteMusic.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "03 편지 쓰기 ③ 음악 고르고 보내기",
+   "is_interactive": true
+  },
+  "Sent.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "04 보내기 완료 · 편지함 없는 사람",
+   "is_interactive": true
+  },
+  "SentHasInbox.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "04 보내기 완료 · 편지함 있는 사람",
    "is_interactive": true
   },
   "Location.dc.html": {
@@ -74,8 +98,16 @@
    "title": "06 북극 적재 중",
    "is_interactive": true
   },
-  "Flight.dc.html": {
+  "Loading10.dc.html": {
    "x": 940,
+   "y": 2180,
+   "w": 390,
+   "h": 844,
+   "title": "06 북극 적재 중 · 편지 10통",
+   "is_interactive": true
+  },
+  "Flight.dc.html": {
+   "x": 1410,
    "y": 2180,
    "w": 390,
    "h": 844,
@@ -83,11 +115,19 @@
    "is_interactive": true
   },
   "Arrived.dc.html": {
-   "x": 1410,
+   "x": 1880,
    "y": 2180,
    "w": 390,
    "h": 844,
    "title": "08 굴뚝 도착",
+   "is_interactive": true
+  },
+  "Arrived10.dc.html": {
+   "x": 2350,
+   "y": 2180,
+   "w": 390,
+   "h": 844,
+   "title": "08 굴뚝 도착 · 편지 10통",
    "is_interactive": true
   },
   "Read.dc.html": {
@@ -109,19 +149,19 @@
    "x": 940,
    "y": 3424,
    "w": 390,
-   "h": 844,
+   "h": 1040,
    "title": "09 창문 편지 · 완성"
   },
   "ReadRefog.dc.html": {
    "x": 1410,
    "y": 3424,
    "w": 390,
-   "h": 844,
+   "h": 1040,
    "title": "09 창문 편지 · 다시 김 서림"
   },
   "Guess.dc.html": {
    "x": 0,
-   "y": 4668,
+   "y": 4868,
    "w": 390,
    "h": 844,
    "title": "10 정체 추리",
@@ -129,21 +169,21 @@
   },
   "GuessCorrect.dc.html": {
    "x": 470,
-   "y": 4668,
+   "y": 4868,
    "w": 390,
    "h": 844,
    "title": "10 정체 추리 · 정답"
   },
   "GuessFail.dc.html": {
    "x": 940,
-   "y": 4668,
+   "y": 4868,
    "w": 390,
    "h": 844,
    "title": "10 정체 추리 · 3번 실패"
   },
   "Inbox.dc.html": {
    "x": 1410,
-   "y": 4668,
+   "y": 4868,
    "w": 390,
    "h": 844,
    "title": "11 내 편지함",
@@ -151,7 +191,7 @@
   },
   "FogWindow.dc.html": {
    "x": 0,
-   "y": 5912,
+   "y": 6112,
    "w": 342,
    "h": 498,
    "title": "부품 · 김 서린 창문",
@@ -159,7 +199,7 @@
   },
   "Scene3D.dc.html": {
    "x": 422,
-   "y": 5912,
+   "y": 6112,
    "w": 390,
    "h": 300,
    "title": "부품 · 3D 장면 (썰매·지구본·마을)",
@@ -167,17 +207,33 @@
   },
   "Snow.dc.html": {
    "x": 892,
-   "y": 5912,
+   "y": 6112,
    "w": 390,
    "h": 300,
    "title": "부품 · 내리는 눈"
   },
   "Music.dc.html": {
    "x": 1362,
-   "y": 5912,
+   "y": 6112,
    "w": 366,
    "h": 520,
    "title": "부품 · 오르골 음악",
+   "is_interactive": true
+  },
+  "NoteSamples.dc.html": {
+   "x": 0,
+   "y": 6752,
+   "w": 1138,
+   "h": 640,
+   "title": "부품 · 짧은 글 쪽지 (30·50·100자 비교)",
+   "is_interactive": true
+  },
+  "Note.dc.html": {
+   "x": 1218,
+   "y": 6752,
+   "w": 342,
+   "h": 400,
+   "title": "부품 · 짧은 글 쪽지",
    "is_interactive": true
   }
  },
@@ -187,11 +243,16 @@
   "Created.dc.html",
   "Write.dc.html",
   "WriteFilled.dc.html",
+  "WriteSender.dc.html",
+  "WriteMusic.dc.html",
   "Sent.dc.html",
+  "SentHasInbox.dc.html",
   "Location.dc.html",
   "Loading.dc.html",
+  "Loading10.dc.html",
   "Flight.dc.html",
   "Arrived.dc.html",
+  "Arrived10.dc.html",
   "Read.dc.html",
   "ReadPlaying.dc.html",
   "ReadDone.dc.html",
@@ -203,7 +264,9 @@
   "FogWindow.dc.html",
   "Scene3D.dc.html",
   "Snow.dc.html",
-  "Music.dc.html"
+  "Music.dc.html",
+  "NoteSamples.dc.html",
+  "Note.dc.html"
  ],
  "notes": {
   "t1": {
@@ -211,14 +274,14 @@
    "y": -300,
    "text": "1 · 보내는 사람",
    "kind": "title1",
-   "maxW": 2740
+   "maxW": 4150
   },
   "t2": {
    "x": 0,
    "y": 1880,
    "text": "2 · 배달 추적 (받는 사람)",
    "kind": "title1",
-   "maxW": 1800
+   "maxW": 2740
   },
   "t3": {
    "x": 0,
@@ -229,14 +292,14 @@
   },
   "t4": {
    "x": 0,
-   "y": 4368,
+   "y": 4568,
    "text": "4 · 정체 추리 · 내 편지함",
    "kind": "title1",
    "maxW": 1800
   },
   "t5": {
    "x": 0,
-   "y": 5612,
+   "y": 5812,
    "text": "부품",
    "kind": "title1",
    "maxW": 1728

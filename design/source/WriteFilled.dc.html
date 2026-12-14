@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>산타 우편 · 편지 쓰기 (손글씨를 쓴 창문)</title>
+<title>산타 우편 · 편지 쓰기 1단계 (쓴 상태)</title>
 <script src="./support.js"></script>
 <script src="/_blob/948fff1abfdc279e223fad8e9eef1428"></script>
 </head>
@@ -13,15 +13,15 @@
 <style>
 body{margin:0;background:#081226}
 a{color:#F5C451}a:hover{color:#FFD97A}
-input::placeholder{color:rgba(246,242,234,.5)}
-input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+input::placeholder,textarea::placeholder{color:rgba(246,242,234,.5)}
+input:focus-visible,textarea:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
 </style>
 </helmet>
-<div style="width: 390px; height: 1720px">
-  <dc-import name="Write" preset="written" filled="{{ true }}" hint-size="390px,1720px"></dc-import>
+<div style="width: 390px; height: 1060px">
+  <dc-import name="Write" step="1" preset="written" filled="{{ true }}" height="1060" hint-size="390px,1060px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};

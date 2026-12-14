@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>짧은 글 쪽지</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; display: flex; flex-direction: column; gap: 14px; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+  <sc-if value="{{showInput}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-if value="{{showCaptions}}" hint-placeholder-val="{{ true }}">
+        <span style="font-family: 'Jua', sans-serif; font-size: 13px; letter-spacing: 0.06em; color: rgba(246,242,234,0.72)">쓰는 사람 화면</span>
+      </sc-if>
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <label for="{{inputId}}" style="font-family: 'Jua', sans-serif; font-size: 18px; line-height: 1.3">짧은 글</label>
+        <span style="font-family: 'Jua', sans-serif; font-size: 15px; color: {{countColor}}; font-variant-numeric: tabular-nums">{{count}} / {{limit}}</span>
+      </div>
+      <textarea id="{{inputId}}" value="{{text}}" onChange="{{onText}}" maxLength="{{limit}}" placeholder="창문 아래에 끼워 둘 쪽지를 적어보세요" style="display: block; width: 100%; height: {{inputH}}px; resize: none; box-sizing: border-box; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(246,242,234,0.28); background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px; line-height: 1.5"></textarea>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showCard}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <sc-if value="{{showCaptions}}" hint-placeholder-val="{{ true }}">
+        <span style="font-family: 'Jua', sans-serif; font-size: 13px; letter-spacing: 0.06em; color: rgba(246,242,234,0.72)">받는 사람 화면 · 재생이 끝나면 나타남</span>
+      </sc-if>
+      <div style="position: relative; box-sizing: border-box; padding: 20px 18px 16px; border-radius: 4px 14px 14px 14px; background: #F6F2EA; color: #081226; box-shadow: 0 10px 24px rgba(0,0,0,0.38); transform: rotate(-0.6deg)">
+        <span aria-hidden="true" style="position: absolute; left: 22px; top: -9px; width: 56px; height: 18px; border-radius: 2px; background: #F5C451; opacity: 0.9; transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0,0,0,0.2)"></span>
+        <span style="display: block; margin-bottom: 6px; font-family: 'Jua', sans-serif; font-size: 14px; color: #4A5368">창문 아래 끼워 둔 쪽지</span>
+        <p style="margin: 0; font-size: 16px; line-height: 1.6; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; color: {{shownColor}}">{{shown}}</p>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"limit":{"editor":"int","min":10,"max":200,"step":10,"default":50},"mode":{"editor":"enum","options":["both","input","card"],"default":"both"},"width":{"editor":"int","default":342},"text":{"editor":null},"onChange":{"editor":null},"$preview":{"width":342,"height":400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    props = props || {};
+    this.uid = 'note-' + Math.random().toString(36).slice(2, 8);
+    this.state = { text: this.seed(props) };
+    this.onText = (e) => {
+      const v = String(e.target.value).slice(0, this.lim(this.props));
+      this.setState({ text: v });
+      if (typeof this.props.onChange === 'function') this.props.onChange(v);
+    };
+  }
+  lim(p) { const n = parseInt((p || {}).limit ?? 50, 10); return n > 0 ? n : 50; }
+  seed(p) {
+    const L = this.lim(p);
+    if (p && p.text !== undefined && p.text !== null) return String(p.text).slice(0, L);
+    const samples = [
+      [30, '올해도 옆에 있어 줘서 고마웠어. 메리 크리스마스!'],
+      [50, '올해도 옆에 있어 줘서 정말 고마웠어. 내년에도 잘 부탁해. 따뜻한 크리스마스 보내!'],
+      [100, '올해는 네 덕분에 학교 가는 길이 훨씬 덜 지루했어. 말로는 한 번도 못 했지만 늘 고맙게 생각하고 있어. 추운데 감기 조심하고, 누구보다 따뜻한 크리스마스 보내길 바랄게!']
+    ];
+    let pick = samples[0][1];
+    for (const s of samples) if (s[0] <= L) pick = s[1];
+    return pick.slice(0, L);
+  }
+  componentDidUpdate(pp) {
+    if (pp.limit !== this.props.limit || pp.text !== this.props.text) this.setState({ text: this.seed(this.props) });
+  }
+  renderVals() {
+    const L = this.lim(this.props), text = this.state.text, mode = this.props.mode ?? 'both';
+    const w = parseFloat(this.props.width ?? 342) || 342;
+    const perLine = Math.max(8, Math.floor((w - 32) / 15));
+    const lines = Math.max(2, Math.ceil(L / perLine) + (L > 40 ? 1 : 0));
+    return {
+      w: w, limit: L, text: text, count: text.length, onText: this.onText, inputId: this.uid,
+      inputH: lines * 24 + 30,
+      countColor: text.length >= L ? '#F5C451' : 'rgba(246,242,234,0.8)',
+      showInput: mode !== 'card', showCard: mode !== 'input', showCaptions: mode === 'both',
+      shown: text || '쪽지를 쓰면 여기에 이렇게 보여요', shownColor: text ? '#081226' : '#4A5368'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -13,15 +13,15 @@
 <style>
 body{margin:0;background:#081226}
 a{color:#F5C451}a:hover{color:#FFD97A}
-input::placeholder{color:rgba(246,242,234,.5)}
-input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
+input::placeholder,textarea::placeholder{color:rgba(246,242,234,.5)}
+input:focus-visible,textarea:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px">
-  <dc-import name="Read" initial="done" frozen="{{ true }}" hint-size="390px,844px"></dc-import>
+<div style="width: 390px; height: 1040px">
+  <dc-import name="Read" initial="done" frozen="{{ true }}" height="1040" hint-size="390px,1040px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1040}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};

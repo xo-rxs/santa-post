@@ -29,7 +29,7 @@ input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C4
     <span style="font-family: 'Jua', sans-serif; font-size: 17px">산타 우편</span>
   </div>
 
-  <div style="position: relative; display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0; gap: 20px">
+  <div style="position: relative; display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0; gap: 16px">
     <div style="margin: -8px 0 -14px">
       <dc-import name="Scene3D" scene="mailbox" width="300" height="228" hint-size="300px,228px"></dc-import>
     </div>
@@ -39,14 +39,19 @@ input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C4
     <div style="width: 342px; box-sizing: border-box; padding: 20px; border-radius: 20px; background: rgba(19,48,107,0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(246,242,234,0.14); display: flex; flex-direction: column; gap: 12px">
       <span style="font-family: 'Jua', sans-serif; font-size: 16px; color: rgba(246,242,234,0.86)">내 편지함 링크</span>
       <div style="height: 50px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; background: rgba(8,18,38,0.6); border: 1px dashed rgba(245,196,81,0.55); display: flex; align-items: center; font-size: 15px; color: #F5C451; overflow: hidden; white-space: nowrap">{{link}}</div>
+      <button type="button" onClick="{{kakao}}" style="height: 52px; border: none; border-radius: 16px; background: #FEE500; color: rgba(0,0,0,0.85); font-family: 'Jua', sans-serif; font-size: 19px; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+        <div data-picture-slot="contain" aria-hidden="true" style="flex: none; width: 24px; height: 24px; border-radius: 7px; background: rgba(0,0,0,0.14)"></div>
+        <sc-if value="{{kakaoIdle}}"><span>카카오톡으로 공유</span></sc-if>
+        <sc-if value="{{kakaoOpening}}"><span>카카오톡 여는 중…</span></sc-if>
+      </button>
       <div style="display: flex; gap: 10px">
-        <button type="button" onClick="{{copy}}" style="flex: 1; height: 52px; border: none; border-radius: 16px; background: #E5484D; color: #FFFFFF; font-family: 'Jua', sans-serif; font-size: 19px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+        <button type="button" onClick="{{copy}}" style="flex: 1; height: 48px; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; font-family: 'Jua', sans-serif; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h8"></path></svg>
           {{copyLabel}}
         </button>
-        <button type="button" onClick="{{share}}" style="flex: 1; height: 52px; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; font-family: 'Jua', sans-serif; font-size: 19px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+        <button type="button" onClick="{{share}}" style="flex: 1; height: 48px; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; font-family: 'Jua', sans-serif; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
-          공유하기
+          다른 앱 공유
         </button>
       </div>
     </div>
@@ -72,7 +77,13 @@ input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C4
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { copied: false };
+    this.state = { copied: false, kakao: false };
+    // 실서비스: 여기서 카카오톡 공유 API(Kakao.Share.sendDefault 또는 sendCustom)를 불러 카카오톡 친구·채팅방 선택 화면으로 넘어간다.
+    // 시안에서는 카카오톡을 열 수 없어서 버튼 글자만 잠깐 바뀐다.
+    this.kakao = () => {
+      this.setState({ kakao: true });
+      clearTimeout(this.k); this.k = setTimeout(() => this.setState({ kakao: false }), 1600);
+    };
     this.link = 'santa-post.app/to/gyeoul-gamja';
     this.copy = () => {
       try { if (navigator.clipboard) navigator.clipboard.writeText('https://' + this.link).catch(() => {}); } catch (e) {}
@@ -86,9 +97,9 @@ class Component extends DCLogic {
       this.copy();
     };
   }
-  componentWillUnmount() { clearTimeout(this.t); }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.k); }
   renderVals() {
-    return { link: this.link, copy: this.copy, share: this.share, copyLabel: this.state.copied ? '복사됐어요' : '링크 복사' };
+    return { link: this.link, copy: this.copy, share: this.share, kakao: this.kakao, kakaoIdle: !this.state.kakao, kakaoOpening: this.state.kakao, copyLabel: this.state.copied ? '복사됐어요' : '링크 복사' };
   }
 }
 </script>

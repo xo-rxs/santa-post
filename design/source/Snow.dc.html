@@ -54,9 +54,9 @@ class Component extends DCLogic {
   }
   spawnBurst() {
     const d = this.dims();
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 110; i++) {
       const ang = Math.random() * Math.PI * 2; const sp = 1.5 + Math.random() * 6.5;
-      this.flakes.push({ x: d.w / 2, y: d.h * 0.36, r: 1.4 + Math.random() * 3, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 2.2, ph: Math.random() * 6, sw: 0.4, a: 0.95, burst: true, gold: Math.random() < 0.25 });
+      this.flakes.push({ x: d.w / 2, y: d.h * 0.26, r: 1.4 + Math.random() * 3, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 3, ph: Math.random() * 6, sw: 0.4, a: 0.95, life: 1, burst: true, gold: Math.random() < 0.25 });
     }
   }
   boot(tries) {
@@ -76,17 +76,18 @@ class Component extends DCLogic {
       for (const f of this.flakes) {
         if (f.burst) {
           f.vx *= Math.pow(0.965, dt); f.vy = f.vy * Math.pow(0.965, dt) + 0.07 * dt;
-          f.x += f.vx * dt; f.y += f.vy * dt;
-          if (f.y > D.h + 10 || f.x < -10 || f.x > D.w + 10) continue;
+          f.x += f.vx * dt; f.y += f.vy * dt; f.life -= 0.011 * dt;
+          if (f.life <= 0 || f.y > D.h + 10 || f.x < -10 || f.x > D.w + 10) continue;
         } else {
           f.ph += 0.012 * dt;
           f.y += f.vy * dt; f.x += Math.sin(f.ph) * f.sw * 0.5 * dt;
           if (f.y > D.h + 6) { const nf = this.mk(D.w, D.h, false); Object.assign(f, nf); }
         }
-        ctx.globalAlpha = f.a * 0.35;
+        const al = f.burst ? f.a * Math.min(1, f.life * 1.8) : f.a;
+        ctx.globalAlpha = al * 0.35;
         ctx.fillStyle = f.gold ? '#F5C451' : '#F6F2EA';
         if (f.r > 2.4) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 1.9, 0, 6.2832); ctx.fill(); }
-        ctx.globalAlpha = f.a;
+        ctx.globalAlpha = al;
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
         keep.push(f);
       }

@@ -93,16 +93,23 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2p
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px">
-      <a href="Main.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">나도 편지함 만들기</a>
+      <sc-if value="{{noInbox}}">
+        <a href="Main.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">나도 편지함 만들기</a>
+      </sc-if>
+      <sc-if value="{{hasInbox}}">
+        <a href="Inbox.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">내 편지함 가기</a>
+      </sc-if>
       <a href="Write.dc.html" style="height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 17px">편지 한 통 더 쓰기</a>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hasInbox":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return {};
+    // hasInbox: 카카오 로그인 상태이고 내 편지함이 이미 있는 사람. 게스트나 편지함이 없는 사람은 false.
+    const has = this.props.hasInbox === true || this.props.hasInbox === 'true';
+    return { hasInbox: has, noInbox: !has };
   }
 }
 </script>

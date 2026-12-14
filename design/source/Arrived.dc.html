@@ -29,13 +29,16 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2p
     <div style="display: flex; flex-direction: column; gap: 4px">
       <p style="margin: 0; font-family: 'Jua', sans-serif; font-size: 15px; letter-spacing: 0.1em; color: rgba(246,242,234,0.86)">12월 25일 0시 5분</p>
       <h1 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 44px; line-height: 1.15; color: #F5C451">굴뚝 도착!</h1>
-      <p style="margin: 0; font-family: 'Jua', sans-serif; font-size: 21px; line-height: 1.4">편지 <span style="color: #F5C451">3통</span>이 도착했어요</p>
+      <p style="margin: 0; font-family: 'Jua', sans-serif; font-size: 21px; line-height: 1.4">편지 <span style="color: #F5C451">{{countLabel}}</span>이 도착했어요</p>
     </div>
 
-    <div aria-hidden="true" style="display: flex; gap: 10px">
-      <svg width="44" height="34" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="4" fill="#F6F2EA"></rect><path d="M2 4 L17 15 L32 4" fill="none" stroke="#C9BCA4" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="17" cy="15.500" r="4" fill="#E5484D"></circle></svg>
-      <svg width="44" height="34" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="4" fill="#F6F2EA"></rect><path d="M2 4 L17 15 L32 4" fill="none" stroke="#C9BCA4" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="17" cy="15.500" r="4" fill="#E5484D"></circle></svg>
-      <svg width="44" height="34" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="4" fill="#F6F2EA"></rect><path d="M2 4 L17 15 L32 4" fill="none" stroke="#C9BCA4" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="17" cy="15.500" r="4" fill="#E5484D"></circle></svg>
+    <div aria-hidden="true" style="display: flex; align-items: center; gap: 10px">
+      <sc-for list="{{letters}}" as="l" hint-placeholder-count="3">
+        <svg aria-hidden="true" width="44" height="34" viewBox="0 0 34 26" style="display: block; flex: none"><rect x="1" y="1" width="32" height="24" rx="4" fill="#F6F2EA"></rect><path d="M2 4 L17 15 L32 4" fill="none" stroke="#C9BCA4" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="17" cy="15.500" r="4" fill="#E5484D"></circle></svg>
+      </sc-for>
+      <sc-if value="{{hasMore}}" hint-placeholder-val="{{ false }}">
+        <span style="flex: none; height: 34px; padding: 0 12px; border-radius: 17px; background: rgba(245,196,81,0.16); border: 1px solid rgba(245,196,81,0.55); color: #F5C451; font-family: 'Jua', sans-serif; font-size: 16px; display: flex; align-items: center; white-space: nowrap">{{moreLabel}}</span>
+      </sc-if>
     </div>
 
     <div style="align-self: stretch; display: flex; flex-direction: column; gap: 6px">
@@ -51,10 +54,13 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2p
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"letterCount":{"editor":"int","min":1,"max":999,"default":3},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return {};
+    const n = Math.max(1, Math.min(999, parseInt(this.props.letterCount ?? 3, 10) || 3));
+    const shown = Math.min(n, 5);
+    const letters = []; for (let i = 0; i < shown; i++) letters.push({ i: i });
+    return { letters: letters, hasMore: n > shown, moreLabel: '+' + (n - shown) + '통', countLabel: n + '통' };
   }
 }
 </script>

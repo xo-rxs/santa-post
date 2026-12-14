@@ -16,9 +16,9 @@ a{color:#F5C451}a:hover{color:#FFD97A}
 a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2px}
 </style>
 </helmet>
-<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
+<div style="position: relative; width: 390px; height: {{H}}px; overflow: hidden; background: #081226; font-family: 'Gowun Dodum', sans-serif; color: #F6F2EA">
   <div style="position: absolute; inset: 0; pointer-events: none">
-    <dc-import name="Snow" width="390" height="844" count="45" hint-size="390px,844px"></dc-import>
+    <dc-import name="Snow" width="390" height="{{H}}" count="45" hint-size="390px,100%"></dc-import>
   </div>
 
   <div style="position: relative; height: 56px; display: flex; align-items: center; justify-content: center">
@@ -29,7 +29,8 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2p
     <span style="position: absolute; right: 20px; top: 18px; font-family: 'Jua', sans-serif; font-size: 15px; color: rgba(246,242,234,0.8)">1 / 3</span>
   </div>
 
-  <div style="position: relative; padding: 4px 24px 0; display: flex; flex-direction: column; gap: 16px">
+  <div style="position: relative; height: {{scrollH}}px; overflow-y: auto">
+  <div style="padding: 4px 24px 16px; display: flex; flex-direction: column; gap: 16px">
     <dc-import name="FogWindow" mode="play" stage="{{stage}}" play-token="{{token}}" on-done="{{done}}" progress="0.5" use-saved="{{ true }}" width="342" height="430" hint-size="342px,430px"></dc-import>
 
     <sc-if value="{{isFog}}" hint-placeholder-val="{{ true }}">
@@ -54,6 +55,11 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2p
 
     <sc-if value="{{showHints}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{hasNote}}" hint-placeholder-val="{{ true }}">
+          <div style="padding-top: 8px">
+            <dc-import name="Note" mode="card" limit="100" text="{{note}}" width="342" hint-size="342px,190px"></dc-import>
+          </div>
+        </sc-if>
         <div style="display: flex; flex-direction: column; gap: 8px">
           <span style="font-family: 'Jua', sans-serif; font-size: 15px; color: rgba(246,242,234,0.86)">{{hintTitle}}</span>
           <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px">
@@ -74,13 +80,14 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2p
       </div>
     </sc-if>
   </div>
+  </div>
 
   <div style="position: absolute; left: 24px; right: 24px; bottom: 16px">
     <dc-import name="Music" mode="bar" song="saved" playing="{{music}}" silent="{{frozen}}" width="342" hint-size="342px,64px"></dc-import>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"initial":{"editor":"enum","options":["fog","playing","done","refog"],"default":"fog"},"frozen":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"initial":{"editor":"enum","options":["fog","playing","done","refog"],"default":"fog"},"frozen":{"editor":"boolean","default":false},"height":{"editor":null},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -88,6 +95,8 @@ class Component extends DCLogic {
     const init = props.initial ?? 'fog';
     this.frozen = props.frozen === true || props.frozen === 'true';
     this.state = { stage: init, token: 0, music: this.frozen && (init === 'playing' || init === 'done') };
+    this.note = '올해는 네 덕분에 학교 가는 길이 훨씬 덜 지루했어. 말로는 한 번도 못 했지만 늘 고맙게 생각하고 있어. 추운데 감기 조심하고, 누구보다 따뜻한 크리스마스 보내길 바랄게!';
+    try { const saved = window.localStorage.getItem('santa-post-note'); if (saved !== null) this.note = String(saved).slice(0, 100); } catch (e) {}
     this.wipe = () => { clearTimeout(this.refogT); this.setState({ stage: 'playing', token: this.state.token + 1, music: true }); };
     this.done = () => {
       if (this.state.stage !== 'playing') return;
@@ -99,7 +108,9 @@ class Component extends DCLogic {
   componentWillUnmount() { clearTimeout(this.refogT); }
   renderVals() {
     const st = this.state.stage;
+    const H = parseFloat(this.props.height) || 844;
     return {
+      H: H, scrollH: H - 152, note: this.note, hasNote: !!this.note.trim(),
       stage: st, token: this.state.token, done: this.done, wipe: this.wipe, music: this.state.music, frozen: this.frozen,
       isFog: st === 'fog', isPlaying: st === 'playing', isDone: st === 'done', isRefog: st === 'refog', showHints: st === 'done' || st === 'refog',
       hintTitle: st === 'refog' ? '창문에 다시 김이 서렸어요 · 보낸 사람 힌트' : '보낸 사람이 남긴 힌트'
