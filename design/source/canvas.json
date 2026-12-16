@@ -23,7 +23,15 @@
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "01-1 카카오 로그인",
+   "title": "01-1 카카오 로그인 · 편지함 만들 때",
+   "is_interactive": true
+  },
+  "LoginReturn.dc.html": {
+   "x": 470,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "01-2 카카오 로그인 · 이미 편지함 있는 사람",
    "is_interactive": true
   },
   "Created.dc.html": {
@@ -240,6 +248,7 @@
  "order": [
   "Main.dc.html",
   "Login.dc.html",
+  "LoginReturn.dc.html",
   "Created.dc.html",
   "Write.dc.html",
   "WriteFilled.dc.html",

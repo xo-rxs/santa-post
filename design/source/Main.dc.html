@@ -34,14 +34,20 @@ input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #F5C4
     <p style="margin: 0; font-size: 17px; line-height: 1.6; color: rgba(246,242,234,0.86)">김 서린 창문에 손가락으로 쓴 편지를<br>크리스마스 자정, 산타 썰매가 배달해요</p>
   </div>
 
-  <div style="position: absolute; left: 24px; right: 24px; top: 480px; box-sizing: border-box; padding: 20px; border-radius: 20px; background: rgba(19,48,107,0.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(246,242,234,0.16); display: flex; flex-direction: column; gap: 12px">
-    <label for="nick" style="font-family: 'Jua', sans-serif; font-size: 17px">내 닉네임</label>
-    <input id="nick" type="text" maxlength="12" placeholder="예: 겨울감자" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(246,242,234,0.28); background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px">
-    <a href="Login.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">
-      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
-      내 편지함 만들기
+  <div style="position: absolute; left: 24px; right: 24px; top: 480px; display: flex; flex-direction: column; gap: 12px">
+    <div style="box-sizing: border-box; padding: 20px; border-radius: 20px; background: rgba(19,48,107,0.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(246,242,234,0.16); display: flex; flex-direction: column; gap: 12px">
+      <label for="nick" style="font-family: 'Jua', sans-serif; font-size: 17px">내 이름</label>
+      <input id="nick" type="text" maxlength="12" placeholder="예: 겨울감자" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(246,242,234,0.28); background: rgba(8,18,38,0.62); color: #F6F2EA; font-family: 'Gowun Dodum', sans-serif; font-size: 16px">
+      <a href="Login.dc.html" style="height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: #E5484D; color: #FFFFFF; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 19px; box-shadow: 0 8px 22px rgba(229,72,77,0.32)">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+        내 편지함 만들기
+      </a>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; text-align: center; color: rgba(246,242,234,0.78)">링크를 받은 친구가 익명이나 이름으로 편지를 보내요</p>
+    </div>
+    <a href="LoginReturn.dc.html" style="height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: rgba(8,18,38,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 17px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"></path><path d="M4 12h11"></path><path d="m11 8 4 4-4 4"></path></svg>
+      이미 편지함이 있어요 · 로그인
     </a>
-    <p style="margin: 0; font-size: 13px; line-height: 1.5; text-align: center; color: rgba(246,242,234,0.78)">링크를 받은 친구가 익명이나 닉네임으로 편지를 보내요</p>
   </div>
 </div>
 </x-dc>

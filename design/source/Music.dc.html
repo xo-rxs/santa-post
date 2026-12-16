@@ -61,6 +61,9 @@ body{margin:0}
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="{{customIcon}}"></path></svg>
             {{customPlayLabel}}
           </button>
+          <button type="button" aria-label="마지막 음 하나 지우기" onClick="{{undoCustom}}" style="flex: none; width: 44px; height: 44px; padding: 0; border-radius: 14px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.55); color: #F6F2EA; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: {{customOp}}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+          </button>
           <button type="button" onClick="{{clearCustom}}" style="flex: 1; height: 44px; border-radius: 14px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.55); color: #F6F2EA; font-family: 'Jua', sans-serif; font-size: 15px; cursor: pointer; opacity: {{customOp}}">멜로디 지우기</button>
         </div>
       </div>
@@ -107,6 +110,13 @@ class Component extends DCLogic {
     this.state = { sel: sel, custom: custom.slice(0, 16), playing: null, beat: 0, hit: -1 };
     this.toggle = () => { if (this.state.playing) this.stop(); else this.play(this.state.sel); };
     this.playCustom = () => { if (!this.state.custom.length) return; if (this.state.playing === 'custom') this.stop(); else { this.select('custom'); this.play('custom'); } };
+    this.undoCustom = () => {
+      if (!this.state.custom.length) return;
+      this.stop();
+      const custom = this.state.custom.slice(0, -1);
+      const sel = (!custom.length && this.state.sel === 'custom') ? 'silent' : this.state.sel;
+      this.setState({ custom: custom, sel: sel }); this.save(sel, custom);
+    };
     this.clearCustom = () => { this.stop(); const sel = this.state.sel === 'custom' ? 'silent' : this.state.sel; this.setState({ custom: [], sel: sel }); this.save(sel, []); };
   }
   bool(v, d) { return (v === undefined || v === null || v === '') ? d : !(v === false || v === 'false' || v === 0 || v === '0'); }
@@ -178,7 +188,7 @@ class Component extends DCLogic {
       w: w, isPicker: mode === 'picker', isBar: mode === 'bar', songs: songs, keys: keys, slots: slots,
       notesAria: has ? '적은 멜로디 ' + st.custom.length + '음' : '아직 적은 음이 없어요',
       customBorder: cSel ? bOn : bOff, customBg: cSel ? on : off, customOp: has ? 1 : 0.45,
-      playCustom: this.playCustom, clearCustom: this.clearCustom, customPlayLabel: cPlay ? '멈추기' : '들어보기', customIcon: cPlay ? PAUSE : PLAY,
+      playCustom: this.playCustom, undoCustom: this.undoCustom, clearCustom: this.clearCustom, customPlayLabel: cPlay ? '멈추기' : '들어보기', customIcon: cPlay ? PAUSE : PLAY,
       toggle: this.toggle, toggleAria: st.playing ? '음악 멈추기' : '음악 재생', barIcon: st.playing ? PAUSE : PLAY,
       barTitle: title, barSub: st.playing ? '오르골 · 재생 중' : '오르골 · 멈춤', barsOp: st.playing ? 1 : 0.35,
       b0: bar(0), b1: bar(1), b2: bar(2), b3: bar(3)
