@@ -52,6 +52,14 @@ export default function MusicPicker({ value, onChange, width }: Props) {
     play('custom', sequenceOf('custom', melody))
   }
 
+  const undoCustom = () => {
+    if (!hasMelody) return
+    stop()
+    const next = melody.slice(0, -1)
+    // 마지막 한 음까지 지웠고 직접 만든 멜로디를 고른 상태였다면 기본 곡으로 돌아간다.
+    onChange({ song: !next.length && song === 'custom' ? 'silent' : song, melody: next })
+  }
+
   const clearCustom = () => {
     stop()
     // 직접 만든 멜로디를 고른 상태였다면 기본 곡으로 돌아간다.
@@ -119,6 +127,12 @@ export default function MusicPicker({ value, onChange, width }: Props) {
               <path d={customPlaying ? PAUSE : PLAY} />
             </svg>
             {customPlaying ? '멈추기' : '들어보기'}
+          </button>
+          <button type="button" className="music-action music-action-icon" aria-label="마지막 음 하나 지우기" disabled={!hasMelody} onClick={undoCustom}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+            </svg>
           </button>
           <button type="button" className="music-action" disabled={!hasMelody} onClick={clearCustom}>
             멜로디 지우기

@@ -1,6 +1,7 @@
 # main에 올라온 변경을 검증한 뒤 서버에 배포한다. 쓰는 법은 deploy/README.md.
-# 필요한 값: Secrets의 DEPLOY_SSH_KEY·POSTGRES_PASSWORD·KAKAO_CLIENT_ID(선택 KAKAO_CLIENT_SECRET),
+# 필요한 값: Secrets의 DEPLOY_SSH_KEY·POSTGRES_PASSWORD·KAKAO_CLIENT_ID(선택 KAKAO_CLIENT_SECRET·KAKAO_JS_KEY),
 # Variables의 DEPLOY_KNOWN_HOSTS(선택 SANTAPOST_DELIVERY_AT).
+# 모니터링(선택): Secrets의 DD_API_KEY, Variables의 DD_SITE·GA_MEASUREMENT_ID. 끄는 값은 Variables의 DD_LOGS=off·DD_APM=off.
 name: deploy
 
 on:
@@ -85,6 +86,11 @@ jobs:
           KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
           KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
           SANTAPOST_DELIVERY_AT: ${{ vars.SANTAPOST_DELIVERY_AT }}
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_SITE: ${{ vars.DD_SITE }}
+          DD_LOGS: ${{ vars.DD_LOGS }}
+          DD_APM: ${{ vars.DD_APM }}
         run: |
           if [ -z "$POSTGRES_PASSWORD" ]; then
             echo "::error::Secrets에 POSTGRES_PASSWORD가 없습니다."
@@ -92,6 +98,9 @@ jobs:
           fi
           if [ -z "$KAKAO_CLIENT_ID" ]; then
             echo "::warning::Secrets에 KAKAO_CLIENT_ID가 없습니다. 카카오 로그인이 꺼진 채로 배포됩니다."
+          fi
+          if [ -n "$DD_API_KEY" ] && [ -z "$DD_SITE" ]; then
+            echo "::warning::Variables에 DD_SITE가 없어 datadoghq.com(US1)으로 보냅니다. 다른 지역으로 가입했다면 Datadog에 아무것도 올라가지 않습니다."
           fi
           {
             echo "DOMAIN=$DOMAIN"
@@ -102,6 +111,20 @@ jobs:
             if [ -n "$SANTAPOST_DELIVERY_AT" ]; then
               echo "SANTAPOST_DELIVERY_AT=$SANTAPOST_DELIVERY_AT"
             fi
+            echo "GA_MEASUREMENT_ID=$GA_MEASUREMENT_ID"
+            # Datadog는 키가 있을 때만 켠다. 로그와 추적은 Variables에 DD_LOGS=off, DD_APM=off를 두면 각각 꺼진다.
+            if [ -n "$DD_API_KEY" ]; then
+              echo "COMPOSE_PROFILES=datadog"
+              echo "DD_API_KEY=$DD_API_KEY"
+              echo "DD_SITE=${DD_SITE:-datadoghq.com}"
+              if [ "$DD_LOGS" != "off" ]; then
+                echo "DD_LOGS_ENABLED=true"
+              fi
+              if [ "$DD_APM" != "off" ]; then
+                echo "DD_APM_ENABLED=true"
+                echo "BACKEND_JAVA_TOOL_OPTIONS=-javaagent:/dd-java-agent.jar"
+              fi
+            fi
           } | ssh "$DEPLOY_USER@$DEPLOY_HOST" 'umask 077 && cat > ~/santa-post/deploy/.env'
 
       - name: 띄우기
@@ -110,6 +133,10 @@ jobs:
             set -e
             cd ~/santa-post/deploy
             docker compose up -d --build --remove-orphans
+            # Datadog 키를 뺀 뒤에는 떠 있던 에이전트를 내린다 (꺼진 프로필의 컨테이너는 up이 건드리지 않는다).
+            if ! grep -q "^COMPOSE_PROFILES=datadog" .env; then
+              docker compose rm -sf datadog > /dev/null 2>&1 || true
+            fi
             docker image prune -f > /dev/null
             docker compose ps
           '
@@ -120,3 +147,20 @@ jobs:
           curl --fail --silent --show-error --retry 30 --retry-delay 5 --retry-all-errors \
             "https://$DOMAIN/api/me"
           echo
+
+      # 모니터링이 안 돼도 배포는 실패로 치지 않는다. 키가 틀렸을 때만 알려 준다.
+      - name: Datadog 확인
+        run: |
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" '
+            cd ~/santa-post/deploy
+            grep -q "^COMPOSE_PROFILES=datadog" .env || { echo "Datadog를 쓰지 않습니다 (Secrets에 DD_API_KEY 없음)."; exit 0; }
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+              out=$(docker compose exec -T datadog agent status 2> /dev/null || true)
+              case "$out" in
+                *"API Key valid"*) echo "Datadog 에이전트가 키를 확인했습니다."; exit 0 ;;
+                *"API Key invalid"*) echo "::warning::Datadog가 API 키를 받아들이지 않습니다. Secrets의 DD_API_KEY와 Variables의 DD_SITE(가입한 지역)를 확인하세요."; exit 0 ;;
+              esac
+              sleep 5
+            done
+            echo "::warning::Datadog 에이전트가 1분 안에 키를 확인하지 못했습니다. 서버에서 docker compose logs datadog 로 확인하세요."
+          '

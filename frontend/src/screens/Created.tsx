@@ -14,6 +14,7 @@ import { Link, Navigate } from 'react-router-dom'
 import Scene3D from '../components/scene3d/Scene3D'
 import { api } from '../api/client'
 import { useLoad } from '../api/useLoad'
+import { track, trackLoginDone } from '../lib/analytics'
 import { loadKakao, shareToKakaoTalk, type KakaoSdk } from '../lib/kakaoShare'
 import Notice from './Notice'
 import Screen from './Screen'
@@ -52,11 +53,16 @@ export default function Created() {
   }, [jsKey])
 
   const mailbox = me.data?.mailbox
+  const hasMailbox = mailbox != null
+  useEffect(() => {
+    if (hasMailbox) trackLoginDone()
+  }, [hasMailbox])
   const owner = mailbox?.nickname ?? ''
   const shown = `${window.location.host}/to/${mailbox?.code ?? ''}`
   const url = `${window.location.origin}/to/${mailbox?.code ?? ''}`
 
   const copy = () => {
+    track('share', { method: 'copy' })
     try {
       navigator.clipboard?.writeText(url).catch(() => {})
     } catch {
@@ -69,6 +75,7 @@ export default function Created() {
 
   const share = () => {
     if (typeof navigator.share === 'function') {
+      track('share', { method: 'system' })
       navigator.share({ title: '산타 우편', text: SHARE_TEXT, url }).catch(() => {})
       return
     }
@@ -87,6 +94,7 @@ export default function Created() {
       share()
       return
     }
+    track('share', { method: 'kakaotalk' })
     setOpening(true)
     window.clearTimeout(openTimer.current)
     openTimer.current = window.setTimeout(() => setOpening(false), 1600)

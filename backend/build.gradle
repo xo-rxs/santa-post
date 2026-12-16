@@ -17,6 +17,13 @@ repositories {
 	mavenCentral()
 }
 
+configurations {
+	// Datadog APM 추적 도구. 앱이 쓰는 라이브러리가 아니라 JVM에 -javaagent로 붙이는 별도 jar라서 따로 받는다.
+	datadogAgent {
+		transitive = false
+	}
+}
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -36,6 +43,14 @@ dependencies {
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	datadogAgent 'com.datadoghq:dd-java-agent:1.69.1'
+}
+
+// 배포 이미지에 넣을 추적 도구 jar를 build/datadog/dd-java-agent.jar로 꺼낸다 (Dockerfile이 부른다).
+tasks.register('datadogAgentJar', Copy) {
+	from configurations.datadogAgent
+	into layout.buildDirectory.dir('datadog')
+	rename { 'dd-java-agent.jar' }
 }
 
 tasks.named('test') {

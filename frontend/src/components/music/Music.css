@@ -193,6 +193,13 @@
   cursor: pointer;
 }
 
+/* 아이콘만 있는 정사각 버튼 (마지막 음 하나 지우기) */
+.music-action-icon {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
 .music-action:disabled {
   opacity: 0.45;
   cursor: default;

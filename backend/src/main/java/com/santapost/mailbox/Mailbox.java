@@ -16,8 +16,8 @@ public class Mailbox {
 
 	public static final int NICKNAME_MAX = 12;
 
-	/** 썰매는 출발하고 1~5분 사이에 도착한다. */
-	public static final int ARRIVAL_MIN_SECONDS = 60;
+	/** 썰매는 출발하고 2~5분 사이에 도착한다. */
+	public static final int ARRIVAL_MIN_SECONDS = 120;
 
 	public static final int ARRIVAL_MAX_SECONDS = 300;
 

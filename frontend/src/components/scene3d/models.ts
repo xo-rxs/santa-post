@@ -92,7 +92,11 @@ export function createModels(k: Kit) {
     return d
   }
 
-  const sleigh = () => {
+  /**
+   * load: 짐(자루와 편지)의 크기 0~1. 주지 않으면 기본 모습(자루 하나에 편지 두 통)이다.
+   * userData.load에 짐 그룹, userData.loadTop에 자루 입구 바로 위의 좌표가 있다.
+   */
+  const sleigh = (load?: number | null) => {
     const s = group()
     const sh = new T.Shape()
     sh.moveTo(-1.2, 0.32)
@@ -140,19 +144,55 @@ export function createModels(k: Kit) {
       )
       ;[-0.9, 0, 0.8].forEach((x) => limb(s, [x, 0.06, 0.4 * z], [x, 0.34, 0.4 * z], 0.03, GOLD))
     })
-    // 선물 자루와 편지
-    put(s, G.sph, 0x8a5a3a, [-0.72, 0.95, 0], [0.42, 0.48, 0.4])
-    ring(s, 0.16, 0.04, GOLD, [-0.72, 1.38, 0], [0, 1, 0])
-    put(s, G.sph, 0x8a5a3a, [-0.72, 1.46, 0], [0.2, 0.1, 0.2])
-    letter(s, [-0.62, 1.56, 0.1], [0, 0.5, 0.25], 1.0)
-    letter(s, [-0.86, 1.54, -0.08], [0, -0.4, -0.3], 0.95)
+    // 짐(자루와 편지)
+    const ld = group(s, [-0.72, 0.47, 0])
+    /** 자루 하나. 입구 위의 좌표를 돌려준다. */
+    const sack = (x: number, y: number, z: number, sx: number, sy: number, sz: number): Vec3 => {
+      put(ld, G.sph, 0x8a5a3a, [x, y + sy, z], [sx, sy, sz])
+      ring(ld, 0.38 * sx, 0.095 * sx, GOLD, [x, y + sy * 1.9, z], [0, 1, 0])
+      put(ld, G.sph, 0x8a5a3a, [x, y + sy * 2.06, z], [sx * 0.48, sx * 0.24, sx * 0.48])
+      return [x, y + sy * 2.1, z]
+    }
+    let top: Vec3
+    if (load === undefined || load === null) {
+      top = sack(0, 0, 0, 0.42, 0.48, 0.4)
+      letter(ld, [0.1, 1.09, 0.1], [0, 0.5, 0.25], 1.0)
+      letter(ld, [-0.14, 1.07, -0.08], [0, -0.4, -0.3], 0.95)
+    } else {
+      // 편지가 많을수록 자루가 커지고(가운데 자루), 절반을 넘으면 자루가 둘, 0.8을 넘으면 셋이 된다.
+      const rx = 0.42 * (0.85 + 0.35 * load)
+      const ry = 0.48 * (0.8 + 0.72 * load)
+      const rz = 0.4 * (0.85 + 0.3 * load)
+      ld.position.x = -0.72 - 0.08 * load
+      const tops = [sack(0, 0, 0, rx, ry, rz)]
+      if (load >= 0.5) tops.push(sack(-0.26, ry * 1.12, 0.2, 0.2 + 0.08 * load, 0.22 + 0.1 * load, 0.2 + 0.08 * load))
+      if (load >= 0.8) tops.push(sack(0.22, ry * 1.22, -0.2, 0.22, 0.25, 0.22))
+      const n = 1 + Math.round(6 * load)
+      for (let j = 0; j < n; j++) {
+        const b = tops[j % tops.length]
+        const a = j * 2.4
+        const r = 0.05 + 0.05 * Math.floor(j / tops.length)
+        letter(
+          ld,
+          [b[0] + Math.cos(a) * r + 0.02, b[1] + 0.08 + 0.03 * (j % 3), b[2] + Math.sin(a) * r],
+          [0, Math.sin(j * 1.7) * 0.6, (j % 2 ? -1 : 1) * (0.22 + 0.06 * (j % 3))],
+          1 - 0.04 * j,
+        )
+      }
+      top = tops[0]
+    }
+    s.userData.load = ld
+    s.userData.loadTop = [ld.position.x, 0.47 + top[1] + 0.12, 0]
     return s
   }
 
-  /** 썰매 + 앉은 산타 + 순록 두 마리 + 고삐. userData.deer에 순록 두 마리가 있다. */
-  const rig = () => {
+  /**
+   * 썰매 + 앉은 산타 + 순록 두 마리 + 고삐. load는 sleigh와 같다.
+   * userData.deer에 순록 두 마리, userData.load·loadTop에 썰매의 짐과 자루 위 좌표(이 그룹 기준)가 있다.
+   */
+  const rig = (load?: number | null) => {
     const r = group()
-    const sl = sleigh()
+    const sl = sleigh(load)
     sl.position.x = -1.45
     r.add(sl)
     const sa = santa(true)
@@ -181,7 +221,8 @@ export function createModels(k: Kit) {
         16,
       ).castShadow = false
     })
-    r.userData = { deer: [d1, d2], santa: sa }
+    const lt = sl.userData.loadTop as Vec3
+    r.userData = { deer: [d1, d2], santa: sa, load: sl.userData.load, loadTop: [lt[0] - 1.45, lt[1], lt[2]] }
     return r
   }
 

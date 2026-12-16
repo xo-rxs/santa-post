@@ -5,8 +5,10 @@
 // 이 화면을 보고 있다가 출발 시각이 되면 비행 화면으로 넘어간다. 이미 출발했으면 비행 화면, 도착했으면 편지함으로 보낸다.
 // 시안의 "출발 순간 미리 보기" 링크는 뺐다 (2026-12-14 결정).
 // 봉투는 5개까지만 그리고 넘는 만큼은 "+N통"으로 줄인다 (100통부터는 자리가 모자라 4개). 시안의 Loading10이 그 상태다.
+// 지구본의 썰매는 받은 편지 수만큼 짐이 커지고, 우체국에서 편지가 날아와 실린다.
+// 왼쪽 위의 "링크 공유"는 편지함 링크를 다시 공유할 수 있는 생성 완료 화면으로 간다.
 
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useLoad } from '../api/useLoad'
 import { useServerNow } from '../api/useServerNow'
@@ -14,7 +16,8 @@ import Scene3D from '../components/scene3d/Scene3D'
 import { PHASE_PATH, countdownText, phaseAt } from '../lib/delivery'
 import Notice from './Notice'
 import Screen from './Screen'
-import { Envelope } from './ui'
+import { ICON } from './icons'
+import { Envelope, Icon } from './ui'
 
 export default function Loading() {
   const inbox = useLoad(api.inbox)
@@ -38,10 +41,18 @@ export default function Loading() {
       snow={45}
       back={
         <div className="abs" style={{ left: 0, top: 0 }}>
-          {mailbox && <Scene3D scene="globe" mode="loading" zoom={1.36} tilt={42} homeLat={mailbox.homeLat ?? undefined} homeLon={mailbox.homeLon ?? undefined} width={390} height={760} />}
+          {/* 편지 수가 바뀌면 장면을 새로 만들므로 편지 수를 받은 뒤에 그린다. */}
+          {mailbox && inbox.data && (
+            <Scene3D scene="globe" mode="loading" letters={count} zoom={1.36} tilt={42} homeLat={mailbox.homeLat ?? undefined} homeLon={mailbox.homeLon ?? undefined} width={390} height={760} />
+          )}
         </div>
       }
     >
+      <Link to="/created" className="abs jua share-pill" style={{ left: 12, top: 10 }}>
+        <Icon size={22} d={ICON.back} />
+        링크 공유
+      </Link>
+
       <div className="abs glass col" style={{ left: 16, right: 16, bottom: 16, padding: 20, gap: 12 }}>
         <div className="col" style={{ gap: 8 }}>
           <span className="status-pill" style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px', borderRadius: 14, background: 'rgba(229,72,77,0.2)', border: '1px solid rgba(229,72,77,0.6)' }}>

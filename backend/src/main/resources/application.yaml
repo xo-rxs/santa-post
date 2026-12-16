@@ -38,6 +38,15 @@ management:
 santapost:
   # 썰매 출발 시각. 이 전에는 편지를 열 수 없고, 이 뒤에는 편지를 받지 않는다.
   delivery-at: ${SANTAPOST_DELIVERY_AT:2026-12-25T00:00:00+09:00}
+  # 서비스 종료 시각. 2027-01-31까지 열고(2026-12-14 결정), 이때부터 모든 API가 410 SERVICE_ENDED로 답한다.
+  closes-at: ${SANTAPOST_CLOSES_AT:2027-02-01T00:00:00+09:00}
+  # 편지 도배 방지 (2026-12-14 결정). 보낸 주소 하나에서 window 동안:
+  letter-limit:
+    window: 10m
+    # 같은 편지함으로 보낼 수 있는 통수
+    per-mailbox: 5
+    # 편지함을 가리지 않고 보낼 수 있는 전체 통수
+    per-address: 30
   # 로그인 뒤 돌아갈 프론트엔드 주소. 프론트엔드가 /api를 같은 주소로 프록시하면 비워 둔다.
   frontend-url: ${SANTAPOST_FRONTEND_URL:}
   dev-login: false

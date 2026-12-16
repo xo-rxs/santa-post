@@ -26,6 +26,8 @@ type LiveProps = CommonProps & {
   zoom?: number
   /** 지구본: 내려다보는 기울기(도). 화면마다 다르다 (위치 28, 적재·비행 42) */
   tilt?: number
+  /** 지구본: 받은 편지 수. 주면 썰매의 짐이 편지 수만큼 커진다 (적재 화면). 주지 않으면 기본 모습 */
+  letters?: number
   /** 산타: reveal(손 흔듦) / secret(뒤돌아섬) */
   variant?: 'reveal' | 'secret'
   /** 썰매: 달 추가 */
@@ -70,6 +72,7 @@ function LiveScene({
   homeLon = 127,
   zoom = 1,
   tilt = 60,
+  letters,
   variant = 'reveal',
   moon = false,
   animate = true,
@@ -121,6 +124,7 @@ function LiveScene({
           homeLon,
           zoom: Math.max(0.5, zoom),
           tilt,
+          letters: letters === undefined ? null : Math.max(1, letters),
           live: () => live.current,
           input: input.current,
         })
@@ -201,7 +205,7 @@ function LiveScene({
       redraw.current = null
       dispose()
     }
-  }, [scene, width, height, variant, moon, homeLat, homeLon, zoom, tilt, animate, time])
+  }, [scene, width, height, variant, moon, homeLat, homeLon, zoom, tilt, letters, animate, time])
 
   const locked = !drag || (scene === 'globe' && mode === 'flight' && follow)
 

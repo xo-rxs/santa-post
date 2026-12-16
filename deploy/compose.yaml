@@ -4,7 +4,11 @@ name: santapost
 
 services:
   web:
-    build: ../frontend
+    build:
+      context: ../frontend
+      args:
+        # Google Analytics 측정 ID (G-로 시작). 비우면 방문 통계가 꺼진다.
+        VITE_GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?서비스 도메인을 .env의 DOMAIN에 적어 주세요}
@@ -24,7 +28,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/santapost
+      # logServerErrorDetail=false: DB 오류 메시지에 문제가 된 행의 내용(편지 글 등)이 딸려 나오지 않게 한다. 로그와 추적이 서버 밖(Datadog)으로 나가기 때문이다.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/santapost?logServerErrorDetail=false
       SPRING_DATASOURCE_USERNAME: santapost
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?DB 비밀번호를 .env의 POSTGRES_PASSWORD에 적어 주세요}
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
@@ -34,6 +39,21 @@ services:
       # 같은 앱의 JavaScript 키. 편지함 링크를 카카오톡으로 공유할 때 화면이 쓴다. 비우면 공유 버튼이 숨겨진다.
       KAKAO_JS_KEY: ${KAKAO_JS_KEY:-}
       SANTAPOST_DELIVERY_AT: ${SANTAPOST_DELIVERY_AT:-2026-12-25T00:00:00+09:00}
+      # Datadog APM. BACKEND_JAVA_TOOL_OPTIONS가 비어 있으면 추적 도구가 붙지 않고, 아래 DD_ 값들은 아무 일도 하지 않는다.
+      JAVA_TOOL_OPTIONS: ${BACKEND_JAVA_TOOL_OPTIONS:-}
+      DD_AGENT_HOST: datadog
+      DD_SERVICE: santapost-backend
+      DD_ENV: prod
+      # 주소 뒤의 ?… 는 보내지 않는다 (카카오 로그인 시작 주소에 닉네임이 들어 있다).
+      DD_HTTP_SERVER_TAG_QUERY_STRING: 'false'
+      DD_TRACE_HTTP_CLIENT_TAG_QUERY_STRING: 'false'
+      DD_TRACE_CLIENT_IP_ENABLED: 'false'
+      # 고르지 않은 기능(보안 탐지, 원격 설정)은 꺼 둔다.
+      DD_APPSEC_ENABLED: 'false'
+      DD_REMOTE_CONFIG_ENABLED: 'false'
+    labels:
+      # Datadog가 이 컨테이너의 로그만 가져간다 (이 표시가 없는 컨테이너의 로그는 보내지 않는다). 여러 줄짜리 오류는 날짜로 시작하는 줄부터 한 건으로 묶는다.
+      com.datadoghq.ad.logs: '[{"source":"java","service":"santapost-backend","log_processing_rules":[{"type":"multi_line","name":"starts_with_date","pattern":"\\d{4}-\\d{2}-\\d{2}"}]}]'
     depends_on:
       db:
         condition: service_healthy
@@ -55,7 +75,62 @@ services:
       timeout: 3s
       retries: 20
 
+  # 매일 04:30(한국 시각)에 DB를 파일로 떠서 7일치를 pgbackups 볼륨에 둔다 (backup/backup.sh).
+  # 같은 서버 안의 백업이라 서버 디스크가 통째로 사라지는 일은 막지 못한다. 그건 클라우드의 디스크 스냅샷이 맡는다.
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: santapost
+      PGUSER: santapost
+      PGPASSWORD: ${POSTGRES_PASSWORD:?DB 비밀번호를 .env의 POSTGRES_PASSWORD에 적어 주세요}
+      TZ: Asia/Seoul
+      BACKUP_AT: '04:30'
+      BACKUP_KEEP_DAYS: '7'
+    volumes:
+      # 폴더째로 붙인다. 파일 하나만 붙이면 배포가 파일을 바꿔도 컨테이너는 옛 파일을 본다.
+      - './backup:/opt/backup:ro'
+      # 서버의 deploy/ 폴더는 배포할 때마다 저장소와 똑같이 맞춰지므로(없는 파일은 지움) 백업은 그 안에 두지 않는다.
+      - 'pgbackups:/backups'
+    entrypoint: ['sh', '/opt/backup/backup.sh']
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Datadog 에이전트 (모니터링). .env에 COMPOSE_PROFILES=datadog가 있을 때만 뜬다. 배포는 Secrets에 DD_API_KEY가 있으면 그 줄을 적어 준다.
+  # 보내는 것: 서버·컨테이너 지표, 백엔드 로그(DD_LOGS_ENABLED), 백엔드 추적(DD_APM_ENABLED). DB와 Caddy의 로그는 보내지 않는다.
+  # Docker 소켓을 읽으므로 이 컨테이너는 서버의 Docker 전체를 볼 수 있다 (Datadog 공식 설치 방식).
+  datadog:
+    image: registry.datadoghq.com/agent:7
+    profiles: ['datadog']
+    restart: unless-stopped
+    pid: host
+    cgroup: host
+    environment:
+      DD_API_KEY: ${DD_API_KEY:-}
+      # 가입할 때 고른 지역의 값 (예: 일본 ap1.datadoghq.com). 키와 지역이 맞지 않으면 아무것도 올라가지 않는다.
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+      DD_HOSTNAME: ${DD_HOSTNAME:-santa-post}
+      DD_ENV: prod
+      DD_LOGS_ENABLED: ${DD_LOGS_ENABLED:-false}
+      DD_APM_ENABLED: ${DD_APM_ENABLED:-false}
+      # 백엔드 컨테이너가 보내는 추적(8126)과 JVM 지표(8125)를 받는다. 포트는 밖으로 열지 않는다.
+      DD_APM_NON_LOCAL_TRAFFIC: 'true'
+      DD_DOGSTATSD_NON_LOCAL_TRAFFIC: 'true'
+      # 추적에 남는 주소에서 편지함 코드·접수증 번호·편지 번호를 지우고 보낸다. {code} 같은 주소 틀은 그대로 둔다. ($$는 Compose에서 $ 한 글자다)
+      DD_APM_REPLACE_TAGS: '[{"name":"*","pattern":"(/api/(mailboxes|receipts|letters)/)[^/?# {][^/?# ]*","repl":"$$1?"},{"name":"resource.name","pattern":"(/api/(mailboxes|receipts|letters)/)[^/?# {][^/?# ]*","repl":"$$1?"}]'
+    volumes:
+      - '/var/run/docker.sock:/var/run/docker.sock:ro'
+      - '/proc/:/host/proc/:ro'
+      - '/sys/fs/cgroup/:/host/sys/fs/cgroup:ro'
+      # 컨테이너 로그 파일과, 어디까지 보냈는지 적어 두는 자리.
+      - '/var/lib/docker/containers:/var/lib/docker/containers:ro'
+      - 'datadog_run:/opt/datadog-agent/run'
+
 volumes:
   pgdata:
+  pgbackups:
+  datadog_run:
   caddy_data:
   caddy_config:

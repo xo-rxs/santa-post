@@ -10,6 +10,8 @@ export default function DevScenes() {
   const [mode, setMode] = useState<'loading' | 'flight'>('loading')
   const [progress, setProgress] = useState(0.37)
   const [follow, setFollow] = useState(false)
+  /** 썰매에 실린 편지 수. undefined면 짐이 기본 모습이다. */
+  const [letters, setLetters] = useState<number>()
 
   const h2 = { fontSize: 18, marginTop: 12 }
   return (
@@ -17,7 +19,7 @@ export default function DevScenes() {
       <h1 style={{ fontSize: 24 }}>3D 장면 확인</h1>
 
       <h2 style={h2}>globe</h2>
-      <Scene3D scene="globe" width={W} height={420} mode={mode} progress={progress} follow={follow} />
+      <Scene3D scene="globe" width={W} height={420} mode={mode} progress={progress} follow={follow} letters={letters} />
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" className="btn btn-secondary" aria-pressed={mode === 'flight'} onClick={() => setMode(mode === 'flight' ? 'loading' : 'flight')}>
           {mode === 'flight' ? '비행 중' : '적재 중'}
@@ -25,6 +27,14 @@ export default function DevScenes() {
         <button type="button" className="btn btn-secondary" aria-pressed={follow} onClick={() => setFollow(!follow)}>
           {follow ? '썰매 따라가기' : '자유 시점'}
         </button>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ whiteSpace: 'nowrap' }}>편지 수</span>
+        {[undefined, 1, 7, 50].map((n) => (
+          <button key={n ?? 'none'} type="button" className="btn btn-secondary" aria-pressed={letters === n} onClick={() => setLetters(n)} style={{ height: 44, fontSize: 15 }}>
+            {n ?? '기본'}
+          </button>
+        ))}
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
         진행 {Math.round(progress * 100)}%

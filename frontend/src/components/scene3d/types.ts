@@ -36,6 +36,8 @@ export type BuildOptions = {
   zoom: number
   /** 지구본: 내려다보는 기울기(도). 클수록 북극이 화면 가운데로 온다 */
   tilt: number
+  /** 지구본: 썰매에 실린 편지 수(1 이상). 짐 크기가 이 수를 따른다. null이면 기본 모습 */
+  letters: number | null
   live: () => LiveParams
   input: SceneInput
 }

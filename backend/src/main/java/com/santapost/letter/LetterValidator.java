@@ -38,7 +38,7 @@ final class LetterValidator {
 		}
 		String name = r.senderName() == null ? "" : r.senderName().strip();
 		if (name.isEmpty() || name.length() > MAX_SENDER_NAME) {
-			throw ApiException.badRequest("보내는 닉네임은 1~" + MAX_SENDER_NAME + "자로 적어주세요");
+			throw ApiException.badRequest("보내는 이름은 1~" + MAX_SENDER_NAME + "자로 적어주세요");
 		}
 		return name;
 	}

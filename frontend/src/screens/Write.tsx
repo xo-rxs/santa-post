@@ -7,15 +7,16 @@
 // 머리(제목·단계 표시)는 고정이고 그 아래만 스크롤한다. 단계를 옮기면 맨 위로 올린다.
 //
 // ⚠ 시안에 없어 임시로 둔 것
-// - 닉네임으로 보내면서 이름을 비우면 ②에서 막는다 (추리 정답이 없어져 서버가 거절하므로).
+// - 이름으로 보내면서 이름을 비우면 ②에서 막는다 (추리 정답이 없어져 서버가 거절하므로).
 // - 서버가 거절하면 그 문구를 버튼 위에 보여준다.
-// - 받는 사람 닉네임이 길면 제목에서 닉네임만 말줄임한다 (뒤로 버튼·단계 숫자와 겹치지 않게).
+// - 받는 사람 이름이 길면 제목에서 이름만 말줄임한다 (뒤로 버튼·단계 숫자와 겹치지 않게).
 // 개발 서버에서 주소 뒤에 ?filled 를 붙이면 시안의 채워진 상태로, &step=2·3 을 붙이면 그 단계로 열린다.
 
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, api } from '../api/client'
 import { useLoad } from '../api/useLoad'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { track } from '../lib/analytics'
 import { NOTE_LIMIT, NoteInput } from '../components/Note'
 import FogWindow from '../components/fog/FogWindow'
 import { presetLetter } from '../components/fog/preset'
@@ -80,10 +81,13 @@ export default function Write() {
       return
     }
     if (step === 2 && !anon && !nick.trim()) {
-      setWarn('보내는 닉네임은 1~12자로 적어주세요')
+      setWarn('보내는 이름은 1~12자로 적어주세요')
       return
     }
-    if (step < 3) go((step + 1) as Step)
+    if (step < 3) {
+      track('write_step', { step: step + 1 })
+      go((step + 1) as Step)
+    }
   }
 
   const send = async () => {
@@ -99,6 +103,7 @@ export default function Write() {
         strokes: serializeLetter(strokes.current),
         note: note.trim() || null,
       })
+      track('letter_sent', { kind: hasDrawing ? (note.trim() ? 'both' : 'drawing') : 'note' })
       navigate(`/sent/${receipt.receiptId}`)
     } catch (e) {
       setWarn(e instanceof ApiError ? e.message : String(e))
@@ -186,14 +191,14 @@ export default function Write() {
                     <Icon size={18} d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6">
                       <circle cx="12" cy="8" r="4" />
                     </Icon>
-                    닉네임
+                    이름
                   </button>
                 </div>
                 {!anon && (
                   <input
                     className="input"
                     type="text"
-                    aria-label="보내는 닉네임"
+                    aria-label="보내는 이름"
                     maxLength={12}
                     placeholder="예: 눈사람 장인"
                     value={nick}

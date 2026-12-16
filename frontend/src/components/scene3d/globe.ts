@@ -2,7 +2,7 @@
 // 위치 요청·북극 적재 중·비행 중 화면이 쓴다.
 
 import * as T from 'three'
-import { C, type Kit } from './kit'
+import { C, type Kit, type Vec3 } from './kit'
 import { isLand } from './landMask'
 import type { Models } from './models'
 import type { BuildOptions, BuiltScene } from './types'
@@ -16,6 +16,12 @@ const K = 34
 /** 지나온 경로 빨간 실선 마디 수 */
 const SEG = 80
 const DOTS = 7200
+/** 편지가 이만큼이면 썰매의 짐이 가장 커진다 */
+const FULL_LOAD = 50
+/** 적재 애니메이션: 편지 한 통이 도는 주기(초), 그중 날아가는 시간의 비율, 날아가는 편지의 크기 */
+const MAIL_CYCLE = 2.4
+const MAIL_FLY = 0.55
+const MAIL_SIZE = 0.135
 
 export function buildGlobe(
   k: Kit,
@@ -24,7 +30,7 @@ export function buildGlobe(
   scene: T.Scene,
   cam: T.PerspectiveCamera,
 ): Omit<BuiltScene, 'scene' | 'cam'> {
-  const { PI, UP, M, GOLD, G, put, group, lights, house } = k
+  const { PI, UP, M, GOLD, G, put, group, halo, lights, house } = k
   const LON = o.homeLon
   const LAT1 = o.homeLat
   const input = o.input
@@ -120,11 +126,31 @@ export function buildGlobe(
   const trail = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cp), SEG, 0.009, 8), new T.MeshBasicMaterial({ color: C.red }))
   gl.add(trail)
 
+  // 편지 수가 늘수록 짐이 커진다 (로그 눈금: 1통이 가장 작고 50통부터 가장 크다).
+  const load = o.letters === null ? null : Math.min(1, Math.log(o.letters) / Math.log(FULL_LOAD))
   const fly = group(gl)
-  const rg = m.rig()
+  const rg = m.rig(load)
   rg.position.x = 0.15
   fly.add(rg)
   fly.scale.setScalar(0.064)
+  const loadTop = rg.userData.loadTop as Vec3
+  const loadGroup = rg.userData.load as T.Group
+
+  // 적재 애니메이션: 우체국 문에서 나온 편지가 포물선으로 날아 썰매 자루에 들어간다 (loading일 때만).
+  const mail = [0, 1, 2].map(() => {
+    const l = m.letter(gl, [0, 0, 0], null, MAIL_SIZE)
+    put(l, G.box, GOLD, [0, 0, -0.012], [0.43, 0.31, 0.03])
+    l.visible = false
+    return l
+  })
+  /** 편지가 자루에 들어갈 때 번쩍이는 빛 */
+  const pop = halo(gl, [0, 0, 0], 0.13, C.gold, 0)
+  const sA = new T.Vector3()
+  const sB = new T.Vector3()
+  const sC = new T.Vector3()
+  const sU = new T.Vector3()
+  const qS = new T.Quaternion()
+  const zAx = new T.Vector3(0, 0, 1)
 
   lights(scene, { hemi: 0.62, key: 1.25, keyP: [-3, 4.5, 6], shadow: 1.5, rim: 0.9, rimP: [4, 1, -3] })
 
@@ -201,6 +227,43 @@ export function buildGlobe(
     fly.position.copy(P)
     stand(fly, 0.55, fw)
     m.gallop(rg, t, moving ? 0.6 : 0)
+    // 편지가 우체국 문(sA)에서 자루 위(sB)로 난다. 들어간 직후에는 짐이 살짝 눌렸다 돌아오고 빛이 번쩍인다.
+    let squash = 0
+    let flash = 0
+    if (!fl) {
+      sA.set(0, 0.34, 0.7).multiplyScalar(po.scale.x).applyQuaternion(po.quaternion).add(po.position)
+      sB.set(loadTop[0] + rg.position.x, loadTop[1], loadTop[2]).multiplyScalar(fly.scale.x).applyQuaternion(fly.quaternion).add(fly.position)
+      sU.set(0, 1, 0).applyQuaternion(fly.quaternion)
+      sC.addVectors(sA, sB).multiplyScalar(0.5).addScaledVector(sU, 0.14)
+    }
+    mail.forEach((l, i) => {
+      const c = (((t / MAIL_CYCLE + i / 3) % 1) + 1) % 1
+      if (fl || c >= MAIL_FLY) {
+        l.visible = false
+        if (!fl) {
+          const v = (c - MAIL_FLY) / (1 - MAIL_FLY)
+          squash += Math.sin(v * PI * 3) * Math.pow(1 - v, 3)
+          flash = Math.max(flash, Math.pow(1 - v, 5))
+        }
+        return
+      }
+      const e = c / MAIL_FLY
+      const w = 1 - e
+      l.visible = true
+      l.position.set(
+        w * w * sA.x + 2 * w * e * sC.x + e * e * sB.x,
+        w * w * sA.y + 2 * w * e * sC.y + e * e * sB.y,
+        w * w * sA.z + 2 * w * e * sC.z + e * e * sB.z,
+      )
+      l.quaternion.copy(fly.quaternion).multiply(qS.setFromAxisAngle(zAx, 0.5 - e * 4.4 + i * 2.1))
+      l.scale.setScalar(MAIL_SIZE * Math.min(1, e / 0.16) * (e > 0.82 ? 1 - ((e - 0.82) / 0.18) * 0.55 : 1))
+    })
+    loadGroup.scale.set(1 + 0.12 * squash, 1 - 0.16 * squash, 1 + 0.12 * squash)
+    pop.visible = !fl && flash > 0.02
+    if (pop.visible) {
+      pop.position.copy(sB).addScaledVector(sU, 0.012)
+      pop.material.opacity = 0.85 * flash
+    }
     dots.count = Math.max(0, Math.min(K, K - Math.floor(st.p * K + 0.5)))
     trail.visible = st.p > 0.02
     trail.geometry.setDrawRange(0, Math.floor(st.p * SEG) * 48)

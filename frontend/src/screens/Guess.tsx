@@ -7,6 +7,7 @@ import { useEffect, useState, type KeyboardEvent } from 'react'
 import { ApiError, api, type GuessResult } from '../api/client'
 import { useLoad } from '../api/useLoad'
 import { Link, Navigate, useParams } from 'react-router-dom'
+import { track } from '../lib/analytics'
 import FogWindow from '../components/fog/FogWindow'
 import Scene3D from '../components/scene3d/Scene3D'
 import Notice from './Notice'
@@ -52,6 +53,7 @@ export default function Guess() {
     setBusy(true)
     try {
       const g = await api.guess(letter.id, name)
+      track('guess', { result: g.guessStatus === 'revealed' ? 'correct' : g.guessStatus === 'guessing' ? 'wrong' : 'out' })
       setResult(g)
       if (g.guessStatus === 'revealed') setBurst((b) => b + 1)
       else if (g.guessStatus === 'guessing') {
@@ -118,7 +120,7 @@ export default function Guess() {
               className="input"
               type="text"
               maxLength={12}
-              placeholder="이름이나 닉네임을 적어보세요"
+              placeholder="이름을 적어보세요"
               value={name}
               onChange={(e) => {
                 setName(e.target.value)

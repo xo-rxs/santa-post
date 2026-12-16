@@ -192,6 +192,84 @@ class ApiFlowTests {
 			.andExpect(jsonPath("$.mailbox.code").value(org.hamcrest.Matchers.matchesPattern("[a-z2-9]{8}")));
 	}
 
+	/**
+	 * @param location 카카오에서 돌아온 뒤 보내진 화면 주소
+	 * @param cookie 그 뒤의 세션 쿠키
+	 */
+	record KakaoReturn(String location, Cookie cookie) {
+	}
+
+	/** 카카오 로그인을 시작해 돌아오는 데까지. nickname이 null이면 이미 만든 편지함으로 들어가는 로그인이다. */
+	KakaoReturn kakaoRoundTrip(String nickname, Cookie cookie) throws Exception {
+		var startRequest = get("/api/auth/kakao/start");
+		if (nickname != null) {
+			startRequest.param("nickname", nickname);
+		}
+		if (cookie != null) {
+			startRequest.cookie(cookie);
+		}
+		MvcResult start = mvc.perform(startRequest).andExpect(status().isFound()).andReturn();
+		Cookie started = sessionCookie(start, cookie);
+		String state = UriComponentsBuilder.fromUriString(start.getResponse().getHeader("Location"))
+			.build()
+			.getQueryParams()
+			.getFirst("state");
+		MvcResult done = mvc
+			.perform(get("/api/auth/kakao/callback").param("code", "auth-code").param("state", state).cookie(started))
+			.andExpect(status().isFound())
+			.andReturn();
+		return new KakaoReturn(done.getResponse().getHeader("Location"), sessionCookie(done, started));
+	}
+
+	@Test
+	void returningLoginOpensExistingMailboxAndNeverCreatesOne() throws Exception {
+		given(kakao.fetchKakaoId("auth-code")).willReturn(555000111L);
+
+		// 편지함이 없는 계정: 로그인되지 않고 그 로그인 화면으로 돌아간다. 계정도 만들지 않는다.
+		KakaoReturn none = kakaoRoundTrip(null, null);
+		assertThat(none.location()).isEqualTo("/login/return?error=no-mailbox");
+		mvc.perform(get("/api/me").cookie(none.cookie())).andExpect(jsonPath("$.loggedIn").value(false));
+		assertThat(jdbc.queryForObject("select count(*) from users where kakao_id = 555000111", Integer.class)).isZero();
+
+		// 편지함을 만들려다 그만둔 뒤(이름이 세션에 남음) 들어가는 로그인을 해도 그 이름으로 편지함이 생기지 않는다.
+		MvcResult abandoned = mvc.perform(get("/api/auth/kakao/start").param("nickname", "겨울감자")).andReturn();
+		KakaoReturn stale = kakaoRoundTrip(null, sessionCookie(abandoned, null));
+		assertThat(stale.location()).isEqualTo("/login/return?error=no-mailbox");
+		assertThat(jdbc.queryForObject("select count(*) from users where kakao_id = 555000111", Integer.class)).isZero();
+
+		// 편지함을 만든다.
+		assertThat(kakaoRoundTrip("겨울감자", null).location()).isEqualTo("/created");
+
+		// 다른 기기(새 세션)에서 들어가는 로그인: 내 편지함으로 간다. 편지함은 그대로 하나다.
+		KakaoReturn back = kakaoRoundTrip(null, null);
+		assertThat(back.location()).isEqualTo("/inbox");
+		mvc.perform(get("/api/me").cookie(back.cookie()))
+			.andExpect(jsonPath("$.loggedIn").value(true))
+			.andExpect(jsonPath("$.mailbox.nickname").value("겨울감자"));
+		assertThat(jdbc.queryForObject(
+				"select count(*) from mailboxes m join users u on u.id = m.user_id where u.kakao_id = 555000111",
+				Integer.class))
+			.isEqualTo(1);
+
+		// 들어가는 로그인에서 카카오가 실패하면 그 로그인 화면으로 돌아간다.
+		MvcResult start = mvc.perform(get("/api/auth/kakao/start")).andReturn();
+		mvc.perform(get("/api/auth/kakao/callback").param("state", "wrong").cookie(sessionCookie(start, null)))
+			.andExpect(header().string("Location", "/login/return?error=kakao"));
+	}
+
+	@Test
+	void devLoginWithoutNicknameNeedsExistingMailbox() throws Exception {
+		int account = ACCOUNTS.incrementAndGet();
+		String body = "{\"account\":%d}".formatted(account);
+		mvc.perform(post("/api/auth/dev-login").contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("NICKNAME_REQUIRED"));
+		devLogin("눈오리", account);
+		mvc.perform(post("/api/auth/dev-login").contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.mailbox.nickname").value("눈오리"));
+	}
+
 	@Test
 	void loginIsKeptInDatabaseAndEndsOnLogout() throws Exception {
 		MvcResult r = mvc
@@ -304,7 +382,7 @@ class ApiFlowTests {
 		Instant arrivalAt = java.time.OffsetDateTime
 			.parse(JsonPath.<String>read(flying.getResponse().getContentAsString(), "$.arrivalAt"))
 			.toInstant();
-		assertThat(arrivalAt).isBetween(DEPARTURE.plusSeconds(60), DEPARTURE.plusSeconds(300));
+		assertThat(arrivalAt).isBetween(DEPARTURE.plusSeconds(120), DEPARTURE.plusSeconds(300));
 		mvc.perform(get("/api/letters/{id}", id).cookie(owner.cookie()))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("NOT_DELIVERED"));
@@ -433,6 +511,83 @@ class ApiFlowTests {
 		mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
 			.content(letter(true, null).replace("\"strokes\"", "\"note\": \"" + "가".repeat(101) + "\", \"strokes\"")))
 			.andExpect(status().isBadRequest());
+	}
+
+	/** 밖에서 온 주소로 편지를 보낸다. (테스트의 기본 주소 127.0.0.1은 내부 주소라 횟수를 세지 않는다.) */
+	org.springframework.test.web.servlet.ResultActions sendFrom(String address, String code, String body)
+			throws Exception {
+		return mvc.perform(post("/api/mailboxes/{code}/letters", code).with(r -> {
+			r.setRemoteAddr(address);
+			return r;
+		}).contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	@Test
+	void lettersAreLimitedPerAddressAndMailbox() throws Exception {
+		Owner a = devLogin("겨울감자");
+		Owner b = devLogin("봄고구마");
+		String me = "203.0.113.7";
+
+		// 거절된 편지는 세지 않는다.
+		for (int i = 0; i < 3; i++) {
+			sendFrom(me, a.code(), "{}").andExpect(status().isBadRequest());
+		}
+		// 같은 주소에서 같은 편지함으로는 10분에 5통까지.
+		for (int i = 0; i < 5; i++) {
+			sendFrom(me, a.code(), letter(true, null)).andExpect(status().isCreated());
+		}
+		sendFrom(me, a.code(), letter(true, null)).andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("TOO_MANY"));
+		// 다른 편지함으로는 보낼 수 있고, 다른 주소에서는 같은 편지함으로 보낼 수 있다.
+		sendFrom(me, b.code(), letter(true, null)).andExpect(status().isCreated());
+		sendFrom("203.0.113.8", a.code(), letter(true, null)).andExpect(status().isCreated());
+		// 내부 주소(프록시가 진짜 주소를 넘겨주지 못한 경우)는 세지 않는다.
+		for (int i = 0; i < 7; i++) {
+			sendFrom("172.18.0.3", a.code(), letter(true, null)).andExpect(status().isCreated());
+		}
+
+		// 10분이 지나기 직전까지는 막히고, 지나면 다시 받는다.
+		clock.now = BEFORE.plusSeconds(599);
+		sendFrom(me, a.code(), letter(true, null)).andExpect(status().isTooManyRequests());
+		clock.now = BEFORE.plusSeconds(600);
+		sendFrom(me, a.code(), letter(true, null)).andExpect(status().isCreated());
+
+		mvc.perform(get("/api/inbox").cookie(a.cookie())).andExpect(jsonPath("$.count").value(5 + 1 + 7 + 1));
+	}
+
+	@Test
+	void lettersAreLimitedPerAddressInTotal() throws Exception {
+		String me = "203.0.113.20";
+		// 편지함 여섯 개에 5통씩 30통까지는 받는다.
+		for (int box = 0; box < 6; box++) {
+			Owner owner = devLogin("편지함" + box);
+			for (int i = 0; i < 5; i++) {
+				sendFrom(me, owner.code(), noteOnly("안녕")).andExpect(status().isCreated());
+			}
+		}
+		// 서른한 번째는 처음 보내는 편지함이어도 막힌다.
+		Owner seventh = devLogin("편지함6");
+		sendFrom(me, seventh.code(), noteOnly("안녕")).andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("TOO_MANY"));
+		sendFrom("203.0.113.21", seventh.code(), noteOnly("안녕")).andExpect(status().isCreated());
+	}
+
+	@Test
+	void everyApiAnswersGoneAfterServiceEnds() throws Exception {
+		Owner owner = devLogin("겨울감자");
+		// 2027년 1월 31일 23시 59분 59초(KST)까지는 열려 있다.
+		clock.now = Instant.parse("2027-01-31T14:59:59Z");
+		mvc.perform(get("/api/me")).andExpect(status().isOk());
+		mvc.perform(get("/api/inbox").cookie(owner.cookie())).andExpect(status().isOk());
+
+		// 2월 1일 0시부터는 어떤 API든 410으로 답한다.
+		clock.now = Instant.parse("2027-01-31T15:00:00Z");
+		mvc.perform(get("/api/me")).andExpect(status().isGone()).andExpect(jsonPath("$.code").value("SERVICE_ENDED"));
+		mvc.perform(get("/api/inbox").cookie(owner.cookie())).andExpect(status().isGone());
+		mvc.perform(post("/api/mailboxes/{code}/letters", owner.code()).contentType(MediaType.APPLICATION_JSON)
+			.content(letter(true, null))).andExpect(status().isGone());
+		// 상태 확인 주소는 그대로 둔다.
+		mvc.perform(get("/actuator/health")).andExpect(status().isOk());
 	}
 
 	/** 창문은 비우고 쪽지만 쓴 편지. note는 JSON 문자열 안에 들어갈 모양으로 준다. */

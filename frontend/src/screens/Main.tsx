@@ -1,7 +1,8 @@
 // 01 랜딩. 시안 design/source/Main.dc.html
 
 import { useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { PRIVACY_LINKED } from '../lib/privacy'
 import Scene3D from '../components/scene3d/Scene3D'
 import { savePendingNickname } from './pendingNickname'
 import Screen from './Screen'
@@ -14,7 +15,7 @@ export default function Main() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    // 시안에는 빈 닉네임일 때의 안내가 없다. 일단 입력칸으로 돌려보내기만 한다.
+    // 시안에는 이름을 비웠을 때의 안내가 없다. 일단 입력칸으로 돌려보내기만 한다.
     if (!nick.trim()) {
       input.current?.focus()
       return
@@ -49,19 +50,32 @@ export default function Main() {
         </p>
       </div>
 
-      <form onSubmit={submit} className="abs card col" style={{ left: 24, right: 24, top: 480, padding: 20, gap: 12 }}>
-        <label htmlFor="nick" className="jua" style={{ fontSize: 17 }}>
-          내 닉네임
-        </label>
-        <input ref={input} id="nick" className="input" type="text" maxLength={12} placeholder="예: 겨울감자" value={nick} onChange={(e) => setNick(e.target.value)} />
-        <button type="submit" className="btn btn-primary">
-          <Icon d="m3 7 9 6 9-6">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-          </Icon>
-          내 편지함 만들기
-        </button>
-        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, textAlign: 'center', color: 'rgba(246,242,234,0.78)' }}>링크를 받은 친구가 익명이나 닉네임으로 편지를 보내요</p>
-      </form>
+      <div className="abs col" style={{ left: 24, right: 24, top: 480, gap: 12 }}>
+        <form onSubmit={submit} className="card col" style={{ padding: 20, gap: 12 }}>
+          <label htmlFor="nick" className="jua" style={{ fontSize: 17 }}>
+            내 이름
+          </label>
+          <input ref={input} id="nick" className="input" type="text" maxLength={12} placeholder="예: 겨울감자" value={nick} onChange={(e) => setNick(e.target.value)} />
+          <button type="submit" className="btn btn-primary">
+            <Icon d="m3 7 9 6 9-6">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+            </Icon>
+            내 편지함 만들기
+          </button>
+          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, textAlign: 'center', color: 'rgba(246,242,234,0.78)' }}>링크를 받은 친구가 익명이나 이름으로 편지를 보내요</p>
+          {/* ⚠ 시안에 없는 링크. 처리방침 문의처가 정해지면 나온다 (lib/privacy.ts). */}
+          {PRIVACY_LINKED && (
+            <Link to="/privacy" className="privacy-link" style={{ margin: '-8px 0 -12px' }}>
+              개인정보 처리방침
+            </Link>
+          )}
+        </form>
+        {/* 뒤의 마을 장면 위에 놓여서 다른 보조 버튼보다 바탕이 짙다. */}
+        <Link to="/login/return" className="btn btn-secondary" style={{ background: 'rgba(8,18,38,0.78)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}>
+          <Icon size={20} d={['M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4', 'M4 12h11', 'm11 8 4 4-4 4']} />
+          이미 편지함이 있어요 · 로그인
+        </Link>
+      </div>
     </Screen>
   )
 }

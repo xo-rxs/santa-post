@@ -5,6 +5,9 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Google Analytics 측정 ID. 비어 있으면 방문 통계 코드가 꺼진 채로 빌드된다 (src/lib/analytics.ts).
+ARG VITE_GA_MEASUREMENT_ID=
+ENV VITE_GA_MEASUREMENT_ID=$VITE_GA_MEASUREMENT_ID
 RUN npm run build
 
 FROM caddy:2-alpine

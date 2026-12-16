@@ -38,7 +38,7 @@ public class MailboxService {
 		User user = users.findByKakaoId(kakaoId).orElseGet(() -> users.save(new User(kakaoId, clock.instant())));
 		if (mailboxes.findByUserId(user.getId()).isEmpty()) {
 			if (nickname == null || nickname.isBlank()) {
-				throw new ApiException(HttpStatus.BAD_REQUEST, "NICKNAME_REQUIRED", "닉네임을 먼저 정해주세요");
+				throw new ApiException(HttpStatus.BAD_REQUEST, "NICKNAME_REQUIRED", "이름을 먼저 정해주세요");
 			}
 			int arrivalOffset = Mailbox.ARRIVAL_MIN_SECONDS
 					+ random.nextInt(Mailbox.ARRIVAL_MAX_SECONDS - Mailbox.ARRIVAL_MIN_SECONDS + 1);
@@ -82,7 +82,7 @@ public class MailboxService {
 	public static String cleanNickname(String nickname) {
 		String n = nickname == null ? "" : nickname.strip();
 		if (n.isEmpty() || n.length() > Mailbox.NICKNAME_MAX) {
-			throw ApiException.badRequest("닉네임은 1~" + Mailbox.NICKNAME_MAX + "자로 적어주세요");
+			throw ApiException.badRequest("이름은 1~" + Mailbox.NICKNAME_MAX + "자로 적어주세요");
 		}
 		return n;
 	}

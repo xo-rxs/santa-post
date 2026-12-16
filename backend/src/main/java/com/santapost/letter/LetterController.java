@@ -25,15 +25,26 @@ class LetterController {
 
 	private final LetterService letters;
 
-	LetterController(LetterService letters) {
+	private final LetterRateLimiter limiter;
+
+	LetterController(LetterService letters, LetterRateLimiter limiter) {
 		this.letters = letters;
+		this.limiter = limiter;
 	}
 
-	/** 편지 보내기 (게스트) */
+	/** 편지 보내기 (게스트). 같은 주소에서 너무 자주 보내면 429 TOO_MANY. */
 	@PostMapping("/mailboxes/{code}/letters")
 	@ResponseStatus(HttpStatus.CREATED)
-	Receipt send(@PathVariable String code, @RequestBody SendRequest body) {
-		return letters.send(code, body);
+	Receipt send(@PathVariable String code, @RequestBody SendRequest body, HttpServletRequest request) {
+		LetterRateLimiter.Permit permit = limiter.acquire(request.getRemoteAddr(), code);
+		try {
+			return letters.send(code, body);
+		}
+		catch (RuntimeException e) {
+			// 접수되지 않은 편지는 세지 않는다.
+			permit.release();
+			throw e;
+		}
 	}
 
 	/** 접수증 다시 보기 (게스트). 주소의 번호를 아는 사람만 볼 수 있다. */

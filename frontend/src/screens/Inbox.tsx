@@ -5,11 +5,13 @@
 // 도착한 뒤 이 기기에서 처음 오면 굴뚝 도착 화면을 한 번 보여준다.
 // 익명으로 보낸 편지는 추리 대상이 아니라 상태 표시가 없다.
 
+import { useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { api, type LetterSummary } from '../api/client'
 import { useLoad } from '../api/useLoad'
 import FogWindow from '../components/fog/FogWindow'
 import { titleOf } from '../components/music/songs'
+import { trackLoginDone } from '../lib/analytics'
 import { arrivalSeen } from './arrivalSeen'
 import { senderLabel } from './labels'
 import Notice from './Notice'
@@ -57,6 +59,11 @@ function badge(l: LetterSummary) {
 
 export default function Inbox() {
   const inbox = useLoad(api.inbox)
+  // "이미 편지함이 있어요" 로그인은 끝나면 여기로 돌아온다 (lib/analytics.ts의 login).
+  const loaded = inbox.data != null
+  useEffect(() => {
+    if (loaded) trackLoginDone()
+  }, [loaded])
   if (inbox.error) return <Notice error={inbox.error} />
   if (!inbox.data) return <Screen snow={45}>{null}</Screen>
   if (!inbox.data.delivered) {
