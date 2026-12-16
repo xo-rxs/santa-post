@@ -138,6 +138,14 @@
    "title": "08 굴뚝 도착 · 편지 10통",
    "is_interactive": true
   },
+  "FlightPreview.dc.html": {
+   "x": 2820,
+   "y": 2180,
+   "w": 390,
+   "h": 844,
+   "title": "07 비행 중 · 출발 순간 미리 보기 (06에서 들어온 경우)",
+   "is_interactive": true
+  },
   "Read.dc.html": {
    "x": 0,
    "y": 3424,
@@ -262,6 +270,7 @@
   "Flight.dc.html",
   "Arrived.dc.html",
   "Arrived10.dc.html",
+  "FlightPreview.dc.html",
   "Read.dc.html",
   "ReadPlaying.dc.html",
   "ReadDone.dc.html",
@@ -290,7 +299,7 @@
    "y": 1880,
    "text": "2 · 배달 추적 (받는 사람)",
    "kind": "title1",
-   "maxW": 2740
+   "maxW": 3210
   },
   "t3": {
    "x": 0,
