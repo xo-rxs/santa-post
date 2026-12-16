@@ -1,4 +1,4 @@
-// 07 비행 중. 시안 design/source/Flight.dc.html
+// 07 비행 중. 시안 design/source/Flight.dc.html (미리 보기는 같은 화면의 preview, 시안의 FlightPreview)
 //
 // 썰매는 12월 25일 0시에 출발해 편지함마다 정해진 도착 시각(2~5분 뒤)에 맞춰 난다. 진행·남은 시간은 서버 시계를 따른다.
 // 총 거리는 내 편지함에 저장된 위치로 계산한다 (lib/home.ts).
@@ -7,9 +7,10 @@
 //
 // preview(/flight/preview)는 적재 중 화면의 "출발 순간 미리 보기"다. 출발 전에만 볼 수 있다.
 // 실제 시계와 상관없이 화면을 연 순간부터 25초 동안 북극에서 우리 집까지 난다 (25초는 시안이 보여주는 길이).
-// 다 날면 굴뚝 도착 화면이 아니라 적재 중 화면으로 돌아간다 (굴뚝 도착은 실제 도착을 한 번 보여주는 자리다).
+// 왼쪽 위에 "적재 중으로" 버튼이 상태 표시 앞에 붙어 언제든 돌아갈 수 있다.
 // 미리 보는 동안 실제 출발 시각이 되면 진짜 비행 화면으로 바꾼다.
-// ⚠ 미리 보기의 상태 문구("미리 보기 · …")와 "적재 중으로 돌아가기" 버튼은 시안에 없어 임시다.
+// 다 날았을 때 시안은 실제 비행과 똑같이 "굴뚝 도착 보기"를 보여주지만, 미리 보기에서는 "적재 중으로 돌아가기"를 둔다.
+// 굴뚝 도착 화면은 12월 25일 실제 비행에서만 간다 (2026-12-16 결정).
 
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
@@ -21,6 +22,8 @@ import { PHASE_PATH, phaseAt } from '../lib/delivery'
 import { flightKm } from '../lib/home'
 import Notice from './Notice'
 import Screen from './Screen'
+import { ICON } from './icons'
+import { Icon } from './ui'
 
 /** 미리 보기의 비행 시간 */
 const PREVIEW_MS = 25000
@@ -64,10 +67,17 @@ export default function Flight({ preview = false }: { preview?: boolean }) {
         </div>
       }
     >
-      <div className="abs status-pill" style={{ left: 16, top: 16, height: 32, padding: '0 14px', background: 'rgba(8,18,38,0.72)', border: '1px solid rgba(229,72,77,0.7)' }}>
-        <i aria-hidden="true" />
-        {preview ? '미리 보기 · ' : arrived ? '' : '비행 중 · '}
-        {arrived ? '굴뚝 도착' : '자정 출발'}
+      <div className="abs" style={{ left: preview ? 12 : 16, top: preview ? 10 : 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+        {preview && (
+          <Link to="/loading" replace className="jua back-pill">
+            <Icon size={22} d={ICON.back} />
+            적재 중으로
+          </Link>
+        )}
+        <div className="status-pill" style={{ flex: 'none', height: 32, padding: '0 14px', background: 'rgba(8,18,38,0.72)', border: '1px solid rgba(229,72,77,0.7)', whiteSpace: 'nowrap' }}>
+          <i aria-hidden="true" />
+          {preview ? (arrived ? '미리 보기 · 굴뚝 도착' : '미리 보기 · 비행 중') : arrived ? '굴뚝 도착' : '비행 중 · 자정 출발'}
+        </div>
       </div>
 
       <div className="abs glass col" style={{ left: 16, right: 16, bottom: 16, padding: 20, gap: 16 }}>

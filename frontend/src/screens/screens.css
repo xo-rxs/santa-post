@@ -134,8 +134,9 @@
   color: var(--text);
 }
 
-/* 지구본 위에 뜨는 알약 모양 링크 (적재 화면의 "링크 공유") */
-.share-pill {
+/* 지구본 위에 뜨는 알약 모양 링크 (적재 화면의 "링크 공유", 미리 보기의 "적재 중으로") */
+.back-pill {
+  flex: none;
   height: 44px;
   box-sizing: border-box;
   padding: 0 14px 0 8px;
@@ -149,6 +150,7 @@
   border: 1px solid rgba(246, 242, 234, 0.28);
   color: var(--text);
   font-size: 15px;
+  white-space: nowrap;
 }
 
 /* 금색 안내 박스 */

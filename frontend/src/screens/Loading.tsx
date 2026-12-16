@@ -48,7 +48,7 @@ export default function Loading() {
         </div>
       }
     >
-      <Link to="/created" className="abs jua share-pill" style={{ left: 12, top: 10 }}>
+      <Link to="/created" className="abs jua back-pill" style={{ left: 12, top: 10 }}>
         <Icon size={22} d={ICON.back} />
         링크 공유
       </Link>

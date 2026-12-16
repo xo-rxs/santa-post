@@ -5,8 +5,11 @@
 // 해시가 파일과 다르면 브라우저가 스크립트를 실행하지 않는다. 버전을 올릴 때 해시도 같이 바꾼다:
 //   curl -s <주소> | openssl dgst -sha384 -binary | openssl base64 -A
 //
-// 카카오 앱에 필요한 설정: [앱] > [플랫폼 키] > [JavaScript 키] > [JavaScript SDK 도메인]에 서비스 주소 등록.
-// 배포 서버에서 실제 카카오톡으로 공유되는 것을 확인했다 (2026-12-14).
+// 카카오 앱에 필요한 설정은 두 곳이고 서로 다른 기능이다 (카카오 문서의 카카오톡 공유 FAQ에서 2026-12-16에 확인):
+//  1. [앱] > [플랫폼 키] > [JavaScript 키] > [JavaScript SDK 도메인]에 서비스 주소 — 이 화면에서 SDK를 쓸 수 있게 한다.
+//  2. [앱] > [제품 링크 관리] > [웹 도메인]에 서비스 주소 — 메시지 안의 버튼이 그 주소로 가게 한다.
+//     빠져 있으면 메시지는 가는데 버튼을 눌러도 편지함 링크로 들어가지지 않는다.
+// 배포 서버에서 메시지가 카카오톡으로 가는 것은 확인했다 (2026-12-14). 2번이 빠져 링크는 열리지 않았다 (2026-12-16).
 
 const SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js'
 const SDK_INTEGRITY = 'sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj'
