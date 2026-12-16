@@ -102,14 +102,71 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5C451;outline-offset:2p
       <a href="Write.dc.html" style="height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(246,242,234,0.06); border: 1.5px solid rgba(246,242,234,0.6); color: #F6F2EA; text-decoration: none; font-family: 'Jua', sans-serif; font-size: 17px">편지 한 통 더 쓰기</a>
     </div>
   </div>
+  <sc-if value="{{cfShow}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8,18,38,0.84); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: {{cfO}}; transition: {{cfT}}; pointer-events: {{cfPe}}">
+      <div role="status" style="width: 270px; box-sizing: border-box; padding: 34px 24px 28px; border-radius: 20px; background: rgba(19,48,107,0.94); border: 1px solid rgba(246,242,234,0.2); box-shadow: 0 24px 60px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; opacity: {{cardO}}; transform: {{cardTf}}; transition: {{cardT}}">
+        <svg aria-hidden="true" width="120" height="120" viewBox="0 0 120 120" style="display: block; overflow: visible">
+          <g transform="rotate(20 60 60)"><circle cx="60" cy="16" r="3.2" fill="#F5C451" style="transform-box: fill-box; transform-origin: center; transform: {{spTf}}; opacity: {{spO}}; transition: {{spT}}"></circle></g>
+          <g transform="rotate(80 60 60)"><circle cx="60" cy="16" r="2.4" fill="#F6F2EA" style="transform-box: fill-box; transform-origin: center; transform: {{spTf}}; opacity: {{spO}}; transition: {{spT}}"></circle></g>
+          <g transform="rotate(140 60 60)"><circle cx="60" cy="16" r="3.2" fill="#F5C451" style="transform-box: fill-box; transform-origin: center; transform: {{spTf}}; opacity: {{spO}}; transition: {{spT}}"></circle></g>
+          <g transform="rotate(200 60 60)"><circle cx="60" cy="16" r="2.4" fill="#F6F2EA" style="transform-box: fill-box; transform-origin: center; transform: {{spTf}}; opacity: {{spO}}; transition: {{spT}}"></circle></g>
+          <g transform="rotate(260 60 60)"><circle cx="60" cy="16" r="3.2" fill="#F5C451" style="transform-box: fill-box; transform-origin: center; transform: {{spTf}}; opacity: {{spO}}; transition: {{spT}}"></circle></g>
+          <g transform="rotate(320 60 60)"><circle cx="60" cy="16" r="2.4" fill="#F6F2EA" style="transform-box: fill-box; transform-origin: center; transform: {{spTf}}; opacity: {{spO}}; transition: {{spT}}"></circle></g>
+          <circle cx="60" cy="60" r="54" fill="none" stroke="#F5C451" stroke-width="3" stroke-linecap="round" stroke-dasharray="340" transform="rotate(-90 60 60)" style="stroke-dashoffset: {{ringOff}}; transition: {{ringT}}"></circle>
+          <circle cx="60" cy="60" r="44" fill="#E5484D" style="transform-box: fill-box; transform-origin: center; transform: {{discTf}}; transition: {{discT}}"></circle>
+          <path d="M41 62 L54 75 L80 47" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="58" style="stroke-dashoffset: {{chkOff}}; transition: {{chkT}}"></path>
+        </svg>
+        <div style="display: flex; flex-direction: column; gap: 6px; opacity: {{txtO}}; transform: {{txtTf}}; transition: {{txtT}}">
+          <span style="font-family: 'Jua', sans-serif; font-size: 24px; line-height: 1.3">편지를 보냈어요</span>
+          <span style="font-size: 15px; line-height: 1.5; color: rgba(246,242,234,0.86)">북극 우체국에 잘 접수됐어요</span>
+        </div>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hasInbox":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hasInbox":{"editor":"boolean","default":false},"confirm":{"editor":"enum","options":["play","loop","off"],"default":"play"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // 보냄 확인 팝업 단계: 0 시작 전, 1 그려지는 중, 2 다 그려짐, 3 사라지는 중, 4 없음
+    this.state = { ph: this.mode() === 'off' ? 4 : 0 };
+    this.tm = [];
+  }
+  // confirm: play = 화면에 들어올 때 한 번 뜨고 사라짐(기본), loop = 계속 반복(시안 확인용), off = 안 뜸
+  mode() { const c = this.props.confirm ?? 'play'; return (c === 'off' || c === false || c === 'false') ? 'off' : (c === 'loop' ? 'loop' : 'play'); }
+  componentDidMount() {
+    try { this.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { this.reduce = false; }
+    if (this.mode() !== 'off') this.run();
+  }
+  componentWillUnmount() { this.dead = true; this.tm.forEach(clearTimeout); cancelAnimationFrame(this.raf); }
+  run() {
+    const at = (ms, fn) => this.tm.push(setTimeout(() => { if (!this.dead) fn(); }, ms));
+    const to = (ph) => () => this.setState({ ph: ph });
+    this.tm.forEach(clearTimeout); this.tm = [];
+    this.setState({ ph: 0 });
+    // 시작 상태를 한 프레임 그린 뒤에 전환을 건다
+    this.raf = requestAnimationFrame(() => { this.raf = requestAnimationFrame(() => { if (!this.dead && this.state.ph === 0) this.setState({ ph: 1 }); }); });
+    at(1150, to(2));
+    if (this.mode() === 'loop') at(3200, () => this.run());
+    else { at(1900, to(3)); at(2300, to(4)); }
+  }
   renderVals() {
     // hasInbox: 카카오 로그인 상태이고 내 편지함이 이미 있는 사람. 게스트나 편지함이 없는 사람은 false.
     const has = this.props.hasInbox === true || this.props.hasInbox === 'true';
-    return { hasInbox: has, noInbox: !has };
+    const ph = this.state.ph, on = ph >= 1;
+    const T = (s) => (ph === 0 || this.reduce) ? 'none' : s;
+    return {
+      hasInbox: has, noInbox: !has,
+      cfShow: ph < 4, cfO: ph >= 3 ? 0 : 1, cfT: ph >= 3 ? 'opacity 0.35s ease' : 'none', cfPe: ph >= 3 ? 'none' : 'auto',
+      cardO: on ? 1 : 0, cardTf: on ? 'scale(1)' : 'scale(0.9)', cardT: T('opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 1.3, 0.4, 1)'),
+      discTf: on ? 'scale(1)' : 'scale(0.3)', discT: T('transform 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) 0.1s'),
+      ringOff: on ? 0 : 340, ringT: T('stroke-dashoffset 0.55s ease-out 0.15s'),
+      chkOff: on ? 0 : 58, chkT: T('stroke-dashoffset 0.3s ease-out 0.5s'),
+      txtO: on ? 1 : 0, txtTf: on ? 'translateY(0)' : 'translateY(8px)', txtT: T('opacity 0.3s ease 0.55s, transform 0.3s ease 0.55s'),
+      spTf: on ? 'translateY(-34px) scale(1)' : 'translateY(28px) scale(0.3)', spO: ph === 1 ? 1 : 0,
+      spT: ph >= 2 ? T('opacity 0.4s ease') : T('transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) 0.5s, opacity 0.15s ease 0.5s')
+    };
   }
 }
 </script>
