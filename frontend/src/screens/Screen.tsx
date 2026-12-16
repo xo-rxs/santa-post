@@ -5,8 +5,11 @@
 //
 // fit을 주면 프레임 높이를 화면 높이에 딱 맞추고 늘리지 않는다. 내용은 위에서 아래로 쌓이고(flex),
 // 화면이 넘치는 부분은 화면 안의 스크롤 영역(.frame-scroll)이 맡는다. 편지 쓰기·읽기가 쓴다.
+//
+// overlay는 내용 위에 덮는 것(팝업)이다. 내용이 바뀌어도 같은 자리에 남는다.
+// 프레임은 화면보다 길 수 있어서, 지금 보이는 화면의 높이를 프레임 좌표로 바꾼 값을 CSS 변수 --view-h로 준다.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Snow from '../components/Snow'
 import './screens.css'
 
@@ -22,6 +25,8 @@ type Props = {
   snowBurst?: number
   /** 프레임을 화면 높이에 맞춘다 (내용이 길면 안쪽 .frame-scroll이 스크롤) */
   fit?: boolean
+  /** 내용 위에 덮는 것 (팝업) */
+  overlay?: ReactNode
   children: ReactNode
 }
 
@@ -35,7 +40,7 @@ function useViewport() {
   return v
 }
 
-export default function Screen({ back, snow = 45, snowGold = 0, snowBurst = 0, fit = false, children }: Props) {
+export default function Screen({ back, snow = 45, snowGold = 0, snowBurst = 0, fit = false, overlay, children }: Props) {
   const { w, h } = useViewport()
   const scale = Math.min(1, w / FRAME_W)
   const minH = Math.max(FRAME_H, Math.ceil(h / scale))
@@ -43,6 +48,11 @@ export default function Screen({ back, snow = 45, snowGold = 0, snowBurst = 0, f
   const fitH = Math.floor(h / scale)
   const ref = useRef<HTMLDivElement>(null)
   const [frameH, setFrameH] = useState(fit ? fitH : minH)
+  const style: CSSProperties & { '--view-h': string } = {
+    ...(fit ? { height: fitH } : { minHeight: minH }),
+    transform: scale < 1 ? `scale(${scale})` : undefined,
+    '--view-h': `${fitH}px`,
+  }
 
   useEffect(() => {
     const el = ref.current
@@ -58,13 +68,14 @@ export default function Screen({ back, snow = 45, snowGold = 0, snowBurst = 0, f
         <div
           ref={ref}
           className={fit ? 'frame frame-fit' : 'frame'}
-          style={{ ...(fit ? { height: fitH } : { minHeight: minH }), transform: scale < 1 ? `scale(${scale})` : undefined }}
+          style={style}
         >
           {back}
           <div className="frame-snow">
             <Snow width={FRAME_W} height={frameH} count={snow} gold={snowGold} burst={snowBurst} />
           </div>
           {children}
+          {overlay}
         </div>
       </div>
     </div>

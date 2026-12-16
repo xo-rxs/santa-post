@@ -104,7 +104,8 @@ export default function Write() {
         note: note.trim() || null,
       })
       track('letter_sent', { kind: hasDrawing ? (note.trim() ? 'both' : 'drawing') : 'note' })
-      navigate(`/sent/${receipt.receiptId}`)
+      // sent: 보내기 완료 화면이 "편지를 보냈어요" 팝업을 한 번 띄우게 하는 표시
+      navigate(`/sent/${receipt.receiptId}`, { state: { sent: true } })
     } catch (e) {
       setWarn(e instanceof ApiError ? e.message : String(e))
       setBusy(false)
