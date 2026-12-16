@@ -12,10 +12,18 @@ export type LiveParams = {
   follow: boolean
 }
 
-/** 드래그로 돌린 값. Scene3D 부품이 쓰고 장면이 읽는다. */
+/** 지구본의 기본 배율. 화면에 그리는 크기 = GLOBE_K0 × zoom × (손으로 확대한 배율) */
+export const GLOBE_K0 = 1.06
+/** 손으로 확대·축소해도 지구본이 이 배율 안에 머문다. */
+export const GLOBE_K_MIN = 0.82
+export const GLOBE_K_MAX = 3.2
+
+/** 드래그로 돌리고 확대한 값. Scene3D 부품이 쓰고 장면이 읽는다. */
 export type SceneInput = {
   ux: number
   uy: number
+  /** 지구본: 손으로 확대한 배율 (1이 처음 크기). 썰매를 따라가는 동안에는 장면이 1로 되돌린다. */
+  uz: number
   dragging: boolean
   /** 마지막으로 만진 시각(장면 시간 기준 초) */
   touched?: number

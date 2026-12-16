@@ -75,7 +75,7 @@ export default function Location() {
       snow={50}
       back={
         <div className="abs" style={{ left: 0, top: 16 }}>
-          {me.data && <Scene3D scene="globe" mode="loading" zoom={1.2} tilt={28} homeLat={shown.lat} homeLon={shown.lon} width={390} height={680} />}
+          {me.data && <Scene3D scene="globe" mode="loading" zoom={1.2} tilt={28} zoomTop={-6} homeLat={shown.lat} homeLon={shown.lon} width={390} height={680} />}
         </div>
       }
     >

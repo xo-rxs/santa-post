@@ -5,7 +5,7 @@ import * as T from 'three'
 import { C, type Kit, type Vec3 } from './kit'
 import { isLand } from './landMask'
 import type { Models } from './models'
-import type { BuildOptions, BuiltScene } from './types'
+import { GLOBE_K0, GLOBE_K_MAX, GLOBE_K_MIN, type BuildOptions, type BuiltScene } from './types'
 
 /** 북극 우체국 위도 */
 const LAT0 = 79
@@ -155,8 +155,8 @@ export function buildGlobe(
   lights(scene, { hemi: 0.62, key: 1.25, keyP: [-3, 4.5, 6], shadow: 1.5, rim: 0.9, rimP: [4, 1, -3] })
 
   const first = o.live()
-  /** 썰매를 따라가지 않을 때의 배율 */
-  const K0 = 1.06 * o.zoom
+  /** 썰매를 따라가지 않을 때의 배율 (손으로 확대하기 전) */
+  const K0 = GLOBE_K0 * o.zoom
   const st = { p: first.mode === 'flight' ? first.progress : 0, lat: o.tilt, lon: LON, k: K0, cy: 0.16 }
   const qI = new T.Quaternion()
   const mB = new T.Matrix4()
@@ -199,6 +199,7 @@ export function buildGlobe(
     if (follow) {
       input.ux = 0
       input.uy = 0
+      input.uz = 1
     }
     // 만지지 않으면 좌우로 천천히 흔들린다.
     const idle = input.dragging || (input.touched !== undefined && t - input.touched < 4) ? 0 : Math.sin(t * 0.35) * 5
@@ -206,7 +207,7 @@ export function buildGlobe(
     const tLon = follow ? lonAt(st.p) : LON - input.ux + idle + (fl ? 8 : 0)
     st.lat += (tLat - st.lat) * ease
     st.lon += (tLon - st.lon) * ease
-    st.k += ((follow ? 1.5 : K0) - st.k) * ease
+    st.k += ((follow ? 1.5 : Math.max(GLOBE_K_MIN, Math.min(GLOBE_K_MAX, K0 * input.uz))) - st.k) * ease
     st.cy += ((follow ? 0.04 : 0.16) - st.cy) * ease
     gl.rotation.set((st.lat * PI) / 180, (-st.lon * PI) / 180, 0, 'XYZ')
     gl.updateMatrixWorld()

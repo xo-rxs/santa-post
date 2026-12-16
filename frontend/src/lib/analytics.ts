@@ -30,6 +30,7 @@ const PAGES: [path: string, title: string][] = [
   ['/location', '위치'],
   ['/loading', '적재 중'],
   ['/flight', '비행'],
+  ['/flight/preview', '비행 미리 보기'],
   ['/arrived', '굴뚝 도착'],
   ['/inbox', '편지함'],
   ['/letters/:id', '편지 읽기'],

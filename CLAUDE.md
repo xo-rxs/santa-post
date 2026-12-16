@@ -8,9 +8,10 @@
 - 화면은 백엔드 API에 연결돼 있다 (`frontend/src/api/client.ts`). 화면을 보려면 백엔드도 띄워야 한다.
 - 카카오 로그인은 배포 서버에서 태균이 동작을 확인했다 (2026-12-14). 서버에 키가 없으면 로그인 버튼이 로컬 개발용 로그인(`POST /api/auth/dev-login`)으로 동작한다. 로그인 버튼은 카카오 공식 이미지다 (`frontend/src/assets/kakao/`).
 - 시안이 2026-12-14에 크게 바뀌어 반영했다: 편지 쓰기 3단계, 짧은 글 쪽지(100자, 그림·글 중 하나는 필수), 카카오톡 공유 버튼, 지구본 화면의 유리 카드, 봉투 "+N통", 어두운 창밖 풍경. 바뀐 내용은 `docs/02-design-handoff.md`.
-- 시안이 2026-12-16에 다시 바뀌어 반영했다: 화면의 "닉네임"을 "이름"으로, 랜딩의 "이미 편지함이 있어요 · 로그인"과 그 로그인 화면(`/login/return`), 적재 화면의 "링크 공유"(→ `/created`)와 편지 수만큼 커지는 썰매 짐·편지가 날아와 실리는 애니메이션, 오르골의 "마지막 음 하나 지우기". 코드·API·DB의 이름(`nickname`)은 그대로다.
+- 시안이 2026-12-16에 다시 바뀌어 반영했다: 화면의 "닉네임"을 "이름"으로, 랜딩의 "이미 편지함이 있어요 · 로그인"과 그 로그인 화면(`/login/return`), 적재 화면의 "링크 공유"(→ `/created`)와 편지 수만큼 커지는 썰매 짐·편지가 날아와 실리는 애니메이션, 오르골의 "마지막 음 하나 지우기", 지구본 확대·축소(+ − 버튼과 두 손가락). 코드·API·DB의 이름(`nickname`)은 그대로다.
+- 적재 화면의 "출발 순간 미리 보기"(→ `/flight/preview`)는 2026-12-14에 뺐다가 2026-12-16에 다시 넣었다. 출발 전에만 볼 수 있는 25초짜리 미리 보기 비행이고 실제 비행·도착과는 따로 돈다 (`Flight.tsx`의 `preview`). 미리 보기의 문구는 임시다 (`docs/03-open-questions.md` 34번).
 - 카카오톡 공유는 서버에 `KAKAO_JS_KEY`가 있을 때만 버튼이 나온다 (`frontend/src/lib/kakaoShare.ts`). 배포 서버에서 태균이 공유가 되는 것을 확인했다 (2026-12-14). 버튼 아이콘과 메시지 문구는 임시다 (`docs/03-open-questions.md` 32번).
-- 화면 주소: `/` → `/login` → `/created`, `/` → `/login/return`(이미 편지함 있는 사람) → `/inbox`, `/to/:코드`(쓰기 3단계, 개발 서버에서 `?filled`를 붙이면 채워진 상태, `&step=2`·`&step=3`으로 단계 지정) → `/sent/:접수증번호`, `/location` → `/loading` → `/flight` → `/arrived`, `/inbox` → `/letters/:id` → `/letters/:id/guess`, `/privacy`(처리방침). `/inbox`·`/loading`·`/flight`·`/arrived`는 지금이 출발 전·비행 중·도착 후 중 어디인지에 따라 서로 알맞은 화면으로 보낸다. 도착한 뒤 그 기기에서 처음 오면 `/arrived`를 한 번 보여준다.
+- 화면 주소: `/` → `/login` → `/created`, `/` → `/login/return`(이미 편지함 있는 사람) → `/inbox`, `/to/:코드`(쓰기 3단계, 개발 서버에서 `?filled`를 붙이면 채워진 상태, `&step=2`·`&step=3`으로 단계 지정) → `/sent/:접수증번호`, `/location` → `/loading` → `/flight` → `/arrived`, `/loading` → `/flight/preview`(출발 전 미리 보기) → `/loading`, `/inbox` → `/letters/:id` → `/letters/:id/guess`, `/privacy`(처리방침). `/inbox`·`/loading`·`/flight`·`/arrived`는 지금이 출발 전·비행 중·도착 후 중 어디인지에 따라 서로 알맞은 화면으로 보낸다. 도착한 뒤 그 기기에서 처음 오면 `/arrived`를 한 번 보여준다.
 - 썰매는 12월 25일 0시에 출발하고, 편지함마다 한 번 정해 둔 시각(출발 2~5분 뒤)에 도착한다. 편지는 도착한 뒤에만 읽을 수 있다. 비행 화면은 서버 시계를 따라 실제 시간으로 난다.
 - 배달 뒤 화면(편지함·읽기·추리)을 로컬에서 보려면 `SANTAPOST_DELIVERY_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`처럼 배달 시각을 과거로 준다. 비행 화면을 보려면 1~2분 뒤의 시각을 준다.
 - 위치 화면은 기기 위치나 고른 도시를 0.1도 단위로 반올림해 편지함에 저장한다. 적재·비행 화면의 지구본과 비행 총 거리가 그 위치를 쓴다 (`frontend/src/lib/home.ts`). 위치가 없으면 `/loading`이 `/location`으로 보낸다.
@@ -95,7 +96,7 @@
 
 - 화면 → `frontend/src/screens/` (화면마다 파일 하나. `Screen.tsx`가 390×844 틀·눈·좁은 기기 축소(`fit`을 주면 화면 높이에 맞추고 안쪽 `.frame-scroll`만 스크롤: 쓰기·읽기), `ui.tsx`·`icons.ts`가 공통 부품·아이콘, `screens.css`가 공통 스타일, `Notice.tsx`가 불러오기 실패 화면). 시안의 `LoginReturn`은 `Login.tsx`의 `returning`이다. 시안의 상태 변형(WriteFilled·WriteSender·WriteMusic, SentHasInbox, Loading10, Arrived10, ReadPlaying·ReadDone·ReadRefog, GuessCorrect·GuessFail)은 같은 화면의 상태라 따로 없다. 정해지지 않아 임시로 둔 곳은 각 파일 머리의 ⚠ 주석에 적어 두었다.
 - `FogWindow.dc.html` — 옮김 → `frontend/src/components/fog/` (`FogWindow.tsx`가 React 부품, `FogEngine.ts`가 캔버스 로직, `strokes.ts`가 획 데이터 형식)
-- `Scene3D.dc.html` — 8종 전부 옮김 → `frontend/src/components/scene3d/` (`Scene3D.tsx`가 React 부품, `scenes.ts`·`globe.ts`·`villageScene.ts`가 장면, `models.ts`가 산타·순록·썰매, `kit.ts`가 조립 도구). 지구본의 집 위치는 `homeLat`·`homeLon`, 크기와 기울기는 `zoom`·`tilt`, 썰매 짐 크기는 `letters`(받은 편지 수) props로 받는다.
+- `Scene3D.dc.html` — 8종 전부 옮김 → `frontend/src/components/scene3d/` (`Scene3D.tsx`가 React 부품, `scenes.ts`·`globe.ts`·`villageScene.ts`가 장면, `models.ts`가 산타·순록·썰매, `kit.ts`가 조립 도구). 지구본의 집 위치는 `homeLat`·`homeLon`, 크기와 기울기는 `zoom`·`tilt`, 썰매 짐 크기는 `letters`(받은 편지 수), 확대·축소 버튼의 자리는 `zoomTop`(끄려면 `zoomable={false}`) props로 받는다.
 - `Music.dc.html` — 옮김 → `frontend/src/components/music/` (`MusicPicker.tsx`가 곡 고르기·건반, `MusicBar.tsx`가 읽기 화면 재생 바, `musicBox.ts`가 소리, `songs.ts`가 곡 데이터). 선택은 `MusicChoice`(`song`, `melody`)로 주고받는다.
 - `Snow.dc.html` — 옮김 → `frontend/src/components/Snow.tsx`
 - `Note.dc.html` — 옮김 → `frontend/src/components/Note.tsx` (`NoteInput`이 쓰기 화면의 짧은 글 입력, `NoteCard`가 읽기 화면의 쪽지)

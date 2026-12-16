@@ -48,7 +48,8 @@ export default function App() {
         <Route path="/sent/:receiptId" element={<Sent />} />
         <Route path="/location" element={<Location />} />
         <Route path="/loading" element={<Loading />} />
-        <Route path="/flight" element={<Flight />} />
+        <Route path="/flight" element={<Flight key="real" />} />
+        <Route path="/flight/preview" element={<Flight key="preview" preview />} />
         <Route path="/arrived" element={<Arrived />} />
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/letters/:id" element={<Read />} />

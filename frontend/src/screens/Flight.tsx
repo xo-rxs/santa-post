@@ -4,6 +4,12 @@
 // 총 거리는 내 편지함에 저장된 위치로 계산한다 (lib/home.ts).
 // 출발 전에 오면 적재 중 화면으로, 이미 도착한 뒤에 오면 편지함(→ 굴뚝 도착)으로 보낸다.
 // 보고 있는 동안 도착하면 "굴뚝 도착 보기" 버튼이 나온다.
+//
+// preview(/flight/preview)는 적재 중 화면의 "출발 순간 미리 보기"다. 출발 전에만 볼 수 있다.
+// 실제 시계와 상관없이 화면을 연 순간부터 25초 동안 북극에서 우리 집까지 난다 (25초는 시안이 보여주는 길이).
+// 다 날면 굴뚝 도착 화면이 아니라 적재 중 화면으로 돌아간다 (굴뚝 도착은 실제 도착을 한 번 보여주는 자리다).
+// 미리 보는 동안 실제 출발 시각이 되면 진짜 비행 화면으로 바꾼다.
+// ⚠ 미리 보기의 상태 문구("미리 보기 · …")와 "적재 중으로 돌아가기" 버튼은 시안에 없어 임시다.
 
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
@@ -11,16 +17,21 @@ import { api } from '../api/client'
 import { useLoad } from '../api/useLoad'
 import { useServerNow } from '../api/useServerNow'
 import Scene3D from '../components/scene3d/Scene3D'
-import { phaseAt } from '../lib/delivery'
+import { PHASE_PATH, phaseAt } from '../lib/delivery'
 import { flightKm } from '../lib/home'
 import Notice from './Notice'
 import Screen from './Screen'
 
-export default function Flight() {
+/** 미리 보기의 비행 시간 */
+const PREVIEW_MS = 25000
+
+export default function Flight({ preview = false }: { preview?: boolean }) {
   const [follow, setFollow] = useState(true)
   const inbox = useLoad(api.inbox)
   const me = useLoad(api.me)
   const now = useServerNow(inbox.data?.schedule.clockOffset, 200)
+  /** 미리 보기가 시작된 시각. 화면을 그릴 준비가 된 순간에 정한다. */
+  const [previewAt, setPreviewAt] = useState<number | null>(null)
 
   const error = inbox.error ?? me.error
   if (error) return <Notice error={error} />
@@ -30,10 +41,15 @@ export default function Flight() {
   if (inbox.data.delivered) return <Navigate to="/inbox" replace />
   if (mailbox.homeLat === null || mailbox.homeLon === null) return <Navigate to="/location" replace />
   const { departAt, arriveAt } = inbox.data.schedule
-  if (phaseAt(inbox.data.schedule, now) === 'loading') return <Navigate to="/loading" replace />
+  const phase = phaseAt(inbox.data.schedule, now)
+  // 실제 비행은 출발한 뒤에만, 미리 보기는 출발 전에만 보여준다.
+  if (preview ? phase !== 'loading' : phase === 'loading') return <Navigate to={PHASE_PATH[phase]} replace />
+  if (preview && previewAt === null) setPreviewAt(now)
 
-  const leftMs = Math.max(0, arriveAt - now)
-  const progress = 1 - leftMs / (arriveAt - departAt)
+  const startAt = preview ? (previewAt ?? now) : departAt
+  const endAt = preview ? startAt + PREVIEW_MS : arriveAt
+  const leftMs = Math.max(0, endAt - now)
+  const progress = 1 - leftMs / (endAt - startAt)
   const km = Math.round(flightKm({ lat: mailbox.homeLat, lon: mailbox.homeLon }) * (1 - progress))
   const percent = Math.round(progress * 100)
   const secs = Math.ceil(leftMs / 1000)
@@ -44,13 +60,14 @@ export default function Flight() {
       snow={45}
       back={
         <div className="abs" style={{ left: 0, top: 40 }}>
-          <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} zoom={1.36} tilt={42} homeLat={mailbox.homeLat} homeLon={mailbox.homeLon} width={390} height={760} />
+          <Scene3D scene="globe" mode="flight" progress={progress} follow={follow} zoom={1.36} tilt={42} zoomTop={-30} homeLat={mailbox.homeLat} homeLon={mailbox.homeLon} width={390} height={760} />
         </div>
       }
     >
       <div className="abs status-pill" style={{ left: 16, top: 16, height: 32, padding: '0 14px', background: 'rgba(8,18,38,0.72)', border: '1px solid rgba(229,72,77,0.7)' }}>
         <i aria-hidden="true" />
-        {arrived ? '굴뚝 도착' : '비행 중 · 자정 출발'}
+        {preview ? '미리 보기 · ' : arrived ? '' : '비행 중 · '}
+        {arrived ? '굴뚝 도착' : '자정 출발'}
       </div>
 
       <div className="abs glass col" style={{ left: 16, right: 16, bottom: 16, padding: 20, gap: 16 }}>
@@ -82,9 +99,15 @@ export default function Flight() {
 
         {/* 도착하면 시점 고르기 자리에 "굴뚝 도착 보기"가 들어온다. */}
         {arrived ? (
-          <Link to="/arrived" className="btn btn-primary" style={{ height: 52, boxShadow: 'none' }}>
-            굴뚝 도착 보기
-          </Link>
+          preview ? (
+            <Link to="/loading" replace className="btn btn-primary" style={{ height: 52, boxShadow: 'none' }}>
+              적재 중으로 돌아가기
+            </Link>
+          ) : (
+            <Link to="/arrived" className="btn btn-primary" style={{ height: 52, boxShadow: 'none' }}>
+              굴뚝 도착 보기
+            </Link>
+          )
         ) : (
           <div role="group" aria-label="지구본 시점" className="seg" style={{ background: 'rgba(8,18,38,0.5)' }}>
             <button type="button" aria-pressed={follow} onClick={() => setFollow(true)}>
