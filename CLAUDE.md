@@ -17,6 +17,8 @@
 - 위치 화면은 기기 위치나 고른 도시를 0.1도 단위로 반올림해 편지함에 저장한다. 적재·비행 화면의 지구본과 비행 총 거리가 그 위치를 쓴다 (`frontend/src/lib/home.ts`). 위치가 없으면 `/loading`이 `/location`으로 보낸다.
 - 개발 서버에서 `/dev/fog`(창문 쓰기·재생·썸네일), `/dev/scenes`(3D 장면 8종, 지구본은 편지 수를 바꿔 볼 수 있다), `/dev/music`(오르골)으로 부품을 확인할 수 있다 (배포 빌드에는 빠진다).
 - 편지 보내기에는 횟수 제한이 있다: 같은 주소(IP)에서 같은 편지함으로 10분에 5통, 같은 주소 전체 10분에 30통 (`LetterRateLimiter`, 값은 `santapost.letter-limit`). 서버 메모리에서만 세고, 내부 주소(로컬 개발의 127.0.0.1 등)는 세지 않는다.
+- 요청 본문은 2MiB까지 받는다 (`RequestSizeFilter`). 길이를 밝히지 않은 요청(chunked)도 읽다가 넘는 순간 413 `TOO_LARGE`로 끊는다. 앞단 Caddy가 4MiB에서 한 번 더 막고, 모든 응답에 보안 헤더(HSTS 30일, `nosniff`, 틀 금지, `Referrer-Policy`)를 붙인다 (`deploy/Caddyfile`).
+- 편지함 목록(`GET /api/inbox`)은 획 데이터를 읽지 않는다 (`LetterRepository.SummaryRow`). 편지를 통째로 읽는 것은 한 통씩 열 때뿐이다. 목록에 값을 더할 때 `Letter`를 통째로 읽게 바꾸지 않는다.
 - 서비스는 2027-01-31까지다. 2027-02-01 0시(KST, `santapost.closes-at`)부터 모든 API가 410 `SERVICE_ENDED`로 답하고 화면은 종료 화면만 보여준다. 데이터 삭제는 자동이 아니라 서버에서 `deploy/purge.sh`를 직접 실행한다. 로컬에서 종료 화면을 보려면 `SANTAPOST_CLOSES_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`.
 - 개인정보 처리방침(`/privacy`)은 초안이고 문의처가 비어 있어 랜딩·로그인 화면에 링크하지 않는다. `frontend/src/lib/privacy.ts`의 `PRIVACY_CONTACT`를 채우면 링크가 나온다. 태균이 내용을 확인해야 한다 (`docs/03-open-questions.md` 33번).
 - DB는 배포 서버에서 매일 04:30(KST)에 백업해 7일치를 둔다 (`deploy/compose.yaml`의 `backup` 서비스, `deploy/backup/backup.sh`).

@@ -157,7 +157,17 @@ public class Letter {
 	}
 
 	int getLives() {
+		return lives(guessStatus, guessTries);
+	}
+
+	/** 남은 추리 횟수 */
+	static int lives(String guessStatus, int guessTries) {
 		return GUESSING.equals(guessStatus) ? MAX_TRIES - guessTries : 0;
+	}
+
+	/** 화면에 내보낼 보낸 이름. 정답은 맞힌 뒤에만 서버 밖으로 나간다. */
+	static String revealedName(String guessStatus, String senderName) {
+		return REVEALED.equals(guessStatus) ? senderName : null;
 	}
 
 	Instant getCreatedAt() {

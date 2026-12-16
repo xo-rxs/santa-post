@@ -87,9 +87,9 @@ class LetterService {
 	Inbox inbox(Long userId) {
 		Mailbox mailbox = myMailbox(userId);
 		boolean delivered = arrived(mailbox);
-		List<Summary> list = delivered ? letters.findByMailboxIdOrderById(mailbox.getId()).stream()
-				.map(l -> new Summary(l.getId(), l.getGuessStatus(), l.getLives(), l.getGuessTries(), revealedName(l),
-						l.getMusicSong()))
+		List<Summary> list = delivered ? letters.findSummariesByMailboxIdOrderById(mailbox.getId()).stream()
+				.map(l -> new Summary(l.id(), l.guessStatus(), Letter.lives(l.guessStatus(), l.guessTries()), l.guessTries(),
+						Letter.revealedName(l.guessStatus(), l.senderName()), l.musicSong()))
 				.toList() : List.of();
 		long count = delivered ? list.size() : letters.countByMailboxId(mailbox.getId());
 		OffsetDateTime arrivalAt = mailbox.arrivalAt(props.deliveryInstant()).atOffset(props.deliveryAt().getOffset());
@@ -136,7 +136,7 @@ class LetterService {
 
 	/** 정답은 맞힌 뒤에만 서버 밖으로 나간다. */
 	private static String revealedName(Letter l) {
-		return Letter.REVEALED.equals(l.getGuessStatus()) ? l.getSenderName() : null;
+		return Letter.revealedName(l.getGuessStatus(), l.getSenderName());
 	}
 
 	private static Music music(Letter l) {

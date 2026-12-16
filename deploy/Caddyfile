@@ -3,7 +3,22 @@
 {$DOMAIN} {
 	encode zstd gzip
 
+	header {
+		# 한 번 온 브라우저는 30일 동안 HTTPS로만 접속한다. 이 도메인의 하위 도메인에는 걸지 않는다.
+		Strict-Transport-Security "max-age=2592000"
+		# 파일 종류를 브라우저가 추측하지 않게 한다.
+		X-Content-Type-Options "nosniff"
+		# 다른 사이트가 이 화면을 틀(iframe) 안에 넣지 못하게 한다.
+		X-Frame-Options "DENY"
+		# 다른 사이트로 나갈 때 주소의 편지함 코드·접수증 번호를 알리지 않는다 (도메인까지만 알린다).
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
 	handle /api/* {
+		# 요청 본문 크기의 마지막 안전판. 평소에는 백엔드가 2MiB에서 먼저 끊고 이유를 알려 준다 (RequestSizeFilter).
+		request_body {
+			max_size 4MiB
+		}
 		reverse_proxy backend:8080
 	}
 

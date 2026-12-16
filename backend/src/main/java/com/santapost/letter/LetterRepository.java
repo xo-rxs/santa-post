@@ -13,7 +13,14 @@ interface LetterRepository extends JpaRepository<Letter, Long> {
 
 	Optional<Letter> findByReceiptId(UUID receiptId);
 
-	List<Letter> findByMailboxIdOrderById(Long mailboxId);
+	/**
+	 * 편지함 목록의 한 줄에 필요한 값. 획 데이터(strokes)는 한 통이 1MB를 넘기도 해서 목록에서는 읽지 않는다.
+	 * 편지를 통째로(Letter) 읽으면 편지가 많은 편지함 하나가 서버 메모리를 다 쓸 수 있다.
+	 */
+	record SummaryRow(Long id, String guessStatus, int guessTries, String senderName, String musicSong) {
+	}
+
+	List<SummaryRow> findSummariesByMailboxIdOrderById(Long mailboxId);
 
 	long countByMailboxId(Long mailboxId);
 
