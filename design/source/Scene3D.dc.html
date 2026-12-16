@@ -16,19 +16,34 @@ body{margin:0}
 </helmet>
 <div style="position: relative; width: {{w}}px; height: {{h}}px">
   <canvas id="{{uid}}" ref="{{setCanvas}}" role="img" aria-label="{{label}}" onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{up}}" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: {{ta}}; cursor: {{cursor}}"></canvas>
+  <sc-if value="{{zoomUi}}" hint-placeholder-val="{{ false }}">
+    <div role="group" aria-label="지구본 확대와 축소" style="position: absolute; right: 12px; top: {{zoomTop}}px; width: 44px; border-radius: 22px; background: rgba(8,18,38,0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(246,242,234,0.28); display: flex; flex-direction: column">
+      <button type="button" aria-label="지구본 확대" onClick="{{zoomIn}}" style="width: 44px; height: 44px; padding: 0; border: none; border-radius: 22px; background: transparent; color: #F6F2EA; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: {{inOp}}">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+      </button>
+      <div aria-hidden="true" style="height: 1px; margin: 0 10px; background: rgba(246,242,234,0.22)"></div>
+      <button type="button" aria-label="지구본 축소" onClick="{{zoomOut}}" style="width: 44px; height: 44px; padding: 0; border: none; border-radius: 22px; background: transparent; color: #F6F2EA; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: {{outOp}}">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+      </button>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"scene":{"editor":"enum","options":["sleigh","santa","mailbox","postoffice","globe","arrival","village","window"],"default":"sleigh"},"width":{"editor":"int","default":390},"height":{"editor":"int","default":300},"mode":{"editor":"enum","options":["loading","flight"],"default":"loading","section":"지구본"},"progress":{"editor":"range","min":0,"max":1,"step":0.01,"default":0.37,"section":"지구본"},"follow":{"editor":"boolean","default":false,"section":"지구본"},"zoom":{"editor":"range","min":0.8,"max":2,"step":0.02,"default":1,"section":"지구본"},"tilt":{"editor":"range","min":0,"max":80,"step":1,"default":60,"section":"지구본"},"letters":{"editor":"int","min":1,"max":999,"default":5,"section":"지구본"},"variant":{"editor":"enum","options":["reveal","secret"],"default":"reveal","section":"산타"},"moon":{"editor":"boolean","default":false},"animate":{"editor":"boolean","default":true},"drag":{"editor":"boolean","default":true},"time":{"editor":null,"default":0},"$preview":{"width":390,"height":300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"scene":{"editor":"enum","options":["sleigh","santa","mailbox","postoffice","globe","arrival","village","window"],"default":"sleigh"},"width":{"editor":"int","default":390},"height":{"editor":"int","default":300},"mode":{"editor":"enum","options":["loading","flight"],"default":"loading","section":"지구본"},"progress":{"editor":"range","min":0,"max":1,"step":0.01,"default":0.37,"section":"지구본"},"follow":{"editor":"boolean","default":false,"section":"지구본"},"zoom":{"editor":"range","min":0.8,"max":2,"step":0.02,"default":1,"section":"지구본"},"tilt":{"editor":"range","min":0,"max":80,"step":1,"default":60,"section":"지구본"},"letters":{"editor":"int","min":1,"max":999,"default":5,"section":"지구본"},"zoomable":{"editor":"boolean","default":true,"section":"지구본"},"zoomTop":{"editor":"int","min":-60,"max":400,"default":10,"section":"지구본"},"variant":{"editor":"enum","options":["reveal","secret"],"default":"reveal","section":"산타"},"moon":{"editor":"boolean","default":false},"animate":{"editor":"boolean","default":true},"drag":{"editor":"boolean","default":true},"time":{"editor":null,"default":0},"$preview":{"width":390,"height":300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.uid = 's3-' + Math.random().toString(36).slice(2, 9);
     this.cv = null;
     this.setCanvas = (el) => { if (el) this.cv = el; };
-    this.ux = 0; this.uy = 0; this.t = 0; this.vis = true;
+    this.ux = 0; this.uy = 0; this.uz = 1; this.t = 0; this.vis = true;
+    this.state = { zl: 0 };
+    this.pts = new Map(); this.pinch = 0;
     this.down = (e) => this.onDown(e);
     this.move = (e) => this.onMove(e);
-    this.up = () => { this.dragging = false; };
+    this.up = (e) => this.onUp(e);
+    this.zoomIn = () => this.setZoom(this.uz * 1.4);
+    this.zoomOut = () => this.setZoom(this.uz / 1.4);
   }
 
   cfg() {
@@ -41,7 +56,7 @@ class Component extends DCLogic {
       scene: scene, still: still, w: n(p.width, 390), h: n(p.height, 300),
       animate: b(p.animate, true) && !still, drag: b(p.drag, true) && !still,
       mode: p.mode ?? 'loading', progress: Math.max(0, Math.min(1, n(p.progress, 0.37))), follow: b(p.follow, false), zoom: Math.max(0.5, n(p.zoom, 1)), tilt: n(p.tilt, 60), letters: (p.letters === undefined || p.letters === null || p.letters === '') ? null : Math.max(1, n(p.letters, 5)),
-      variant: p.variant ?? 'reveal', moon: b(p.moon, false), time: n(p.time, 0)
+      variant: p.variant ?? 'reveal', moon: b(p.moon, false), time: n(p.time, 0), zoomable: b(p.zoomable, true), zoomTop: n(p.zoomTop, 10)
     };
   }
 
@@ -173,14 +188,33 @@ class Component extends DCLogic {
   onDown(e) {
     const g = this.cfg();
     if (!g.drag || (g.scene === 'globe' && g.mode === 'flight' && g.follow)) return;
-    this.dragging = true; this.px = e.clientX; this.py = e.clientY; this.touched = this.t;
+    this.pts.set(e.pointerId, [e.clientX, e.clientY]); this.touched = this.t;
+    if (this.pts.size >= 2 && g.scene === 'globe' && g.zoomable) { this.pinch = this.spread(); this.dragging = false; }
+    else { this.dragging = true; this.px = e.clientX; this.py = e.clientY; }
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
   }
   onMove(e) {
+    if (this.pts.has(e.pointerId)) this.pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (this.pinch > 0 && this.pts.size >= 2) {
+      const d = this.spread(); if (d > 0) this.setZoom(this.uz * d / this.pinch);
+      this.pinch = d; return;
+    }
     if (!this.dragging) return;
     const dx = e.clientX - this.px, dy = e.clientY - this.py; this.px = e.clientX; this.py = e.clientY; this.touched = this.t;
-    if (this.cfg().scene === 'globe') { this.ux += dx * 0.35; this.uy = Math.max(-45, Math.min(28, this.uy + dy * 0.35)); }
+    if (this.cfg().scene === 'globe') { const z = this.uz || 1; this.ux += dx * 0.35 / z; this.uy = Math.max(-45, Math.min(28, this.uy + dy * 0.35 / z)); }
     else { this.ux += dx * 0.012; this.uy = Math.max(-0.35, Math.min(0.5, this.uy + dy * 0.006)); }
+  }
+  onUp(e) {
+    if (e && e.pointerId !== undefined) this.pts.delete(e.pointerId); else this.pts.clear();
+    this.pinch = 0; this.dragging = false;
+    if (this.pts.size === 1) { const p = this.pts.values().next().value; this.px = p[0]; this.py = p[1]; this.dragging = true; }
+  }
+  spread() { const a = Array.from(this.pts.values()); return a.length < 2 ? 0 : Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); }
+  zlim() { const z = 1.06 * this.cfg().zoom; return [0.82 / z, 3.2 / z]; }
+  setZoom(v) {
+    const L = this.zlim(); this.uz = Math.max(L[0], Math.min(L[1], v)); this.touched = this.t;
+    const zl = this.uz <= L[0] * 1.001 ? -1 : (this.uz >= L[1] * 0.999 ? 1 : 0);
+    if (zl !== this.state.zl) this.setState({ zl: zl });
   }
 
   build() {
@@ -598,10 +632,10 @@ class Component extends DCLogic {
         const pT = fl ? q.progress : 0;
         st.p = (!dt || Math.abs(pT - st.p) > 0.4) ? pT : st.p + (pT - st.p) * Math.min(1, dt * 8);
         const moving = fl && st.p > 0.004 && st.p < 0.996;
-        const follow = fl && q.follow; if (follow) { this.ux = 0; this.uy = 0; }
+        const follow = fl && q.follow; if (follow) { this.ux = 0; this.uy = 0; if (this.uz !== 1) { this.uz = 1; if (this.state.zl) this.setState({ zl: 0 }); } }
         const idle = this.dragging || (this.touched !== undefined && t - this.touched < 4) ? 0 : Math.sin(t * 0.35) * 5;
         const tLat = follow ? latAt(st.p) - 4 : q.tilt + this.uy, tLon = follow ? lonAt(st.p) : LON - this.ux + idle + (fl ? 8 : 0);
-        st.lat += (tLat - st.lat) * k; st.lon += (tLon - st.lon) * k; st.k += ((follow ? 1.5 : 1.06 * q.zoom) - st.k) * k; st.cy += ((follow ? 0.04 : 0.16) - st.cy) * k;
+        st.lat += (tLat - st.lat) * k; st.lon += (tLon - st.lon) * k; st.k += ((follow ? 1.5 : Math.max(0.82, Math.min(3.2, 1.06 * q.zoom * this.uz))) - st.k) * k; st.cy += ((follow ? 0.04 : 0.16) - st.cy) * k;
         gl.rotation.set(st.lat * PI / 180, -st.lon * PI / 180, 0, 'XYZ'); gl.updateMatrixWorld(); qI.copy(gl.quaternion).invert();
         cam.fov = 40; const tv = Math.tan(20 * PI / 180), d = Math.sqrt(1 + Math.pow((g.h / 2) / (tv * st.k * Math.min(g.w / 2, 0.45 * g.h)), 2));
         cam.position.set(0, st.cy, d); cam.lookAt(0, st.cy, 0); cam.updateProjectionMatrix();
@@ -662,7 +696,9 @@ class Component extends DCLogic {
   renderVals() {
     const g = this.cfg();
     const labels = { sleigh: '순록 두 마리가 끄는 산타 썰매 3D 모델', santa: '산타 3D 모델', mailbox: '눈 쌓인 빨간 우체통 3D 모델', postoffice: '산타가 손을 흔드는 북극 우체국 3D 모델', globe: '북극 우체국에서 우리 집까지 썰매 경로가 그려진 점 지구본', arrival: '지붕 위에 내려앉은 산타 썰매와 굴뚝으로 들어가는 편지', village: '눈 내린 밤 마을', window: '창밖으로 보이는 눈 내린 밤 마을' };
-    return { w: g.w, h: g.h, uid: this.uid, setCanvas: this.setCanvas, label: labels[g.scene] || '3D 장면', down: this.down, move: this.move, up: this.up, ta: g.drag ? 'none' : 'auto', cursor: g.drag ? 'grab' : 'default' };
+    const zl = this.state.zl;
+    return { w: g.w, h: g.h, uid: this.uid, setCanvas: this.setCanvas, label: labels[g.scene] || '3D 장면', down: this.down, move: this.move, up: this.up, ta: g.drag ? 'none' : 'auto', cursor: g.drag ? 'grab' : 'default',
+      zoomUi: g.scene === 'globe' && g.drag && g.zoomable && !(g.mode === 'flight' && g.follow), zoomTop: g.zoomTop, zoomIn: this.zoomIn, zoomOut: this.zoomOut, inOp: zl === 1 ? 0.4 : 1, outOp: zl === -1 ? 0.4 : 1 };
   }
 }
 </script>
