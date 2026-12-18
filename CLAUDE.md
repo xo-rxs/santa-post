@@ -21,6 +21,7 @@
 - 편지함 목록(`GET /api/inbox`)은 획 데이터를 읽지 않는다 (`LetterRepository.SummaryRow`). 편지를 통째로 읽는 것은 한 통씩 열 때뿐이다. 목록에 값을 더할 때 `Letter`를 통째로 읽게 바꾸지 않는다.
 - 서비스는 2027-01-31까지다. 2027-02-01 0시(KST, `santapost.closes-at`)부터 모든 API가 410 `SERVICE_ENDED`로 답하고 화면은 종료 화면만 보여준다. 데이터 삭제는 자동이 아니라 서버에서 `deploy/purge.sh`를 직접 실행한다. 로컬에서 종료 화면을 보려면 `SANTAPOST_CLOSES_AT=2026-12-01T00:00:00+09:00 ./gradlew bootRun`.
 - 개인정보 처리방침(`/privacy`)은 초안이고 문의처가 비어 있어 랜딩·로그인 화면에 링크하지 않는다. `frontend/src/lib/privacy.ts`의 `PRIVACY_CONTACT`를 채우면 링크가 나온다. 태균이 내용을 확인해야 한다 (`docs/03-open-questions.md` 33번).
+- 운영 DB의 포트는 서버 자신(`127.0.0.1:5432`)에만 열려 있다 (2026-12-18). 노트북의 DB 도구는 SSH 터널과 읽기 전용 계정으로 붙는다 (`deploy/README.md`의 "노트북의 DB 도구로 볼 때"). `compose.yaml`의 `127.0.0.1`을 지우면 DB가 인터넷에 열린다.
 - DB는 배포 서버에서 매일 04:30(KST)에 백업해 7일치를 둔다 (`deploy/compose.yaml`의 `backup` 서비스, `deploy/backup/backup.sh`).
 - 시안 없이 만든 화면·문구(종료 화면, 처리방침, 횟수 제한 문구)는 임시다 (`docs/03-open-questions.md` 34번).
 - 모니터링은 코드만 들어가 있고 값이 없어 꺼져 있다 (2026-12-14). 화면은 Google Analytics 4(`frontend/src/lib/analytics.ts`, GitHub Variables `GA_MEASUREMENT_ID`), 서버는 Datadog 에이전트와 추적 도구(`deploy/compose.yaml`의 `datadog`, GitHub Secrets `DD_API_KEY`). 켜는 순서와 태균이 할 일은 `deploy/README.md`의 "모니터링", `docs/03-open-questions.md` 36번.

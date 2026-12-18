@@ -128,6 +128,36 @@ DB를 직접 볼 때:
 docker compose exec db psql -U santapost santapost
 ```
 
+### 노트북의 DB 도구(DataGrip 등)로 볼 때
+
+DB 포트는 서버 자신(`127.0.0.1:5432`)에만 열려 있고 인터넷에서는 닫혀 있다 (`compose.yaml`의 `db`). 노트북에서는 서버에 SSH로 들어가 그 안에서 DB에 붙는다(SSH 터널).
+
+준비 (한 번만):
+
+1. 노트북의 SSH 공개 키(`~/.ssh/id_ed25519.pub`의 한 줄)를 서버의 `/home/deploy/.ssh/authorized_keys`에 한 줄 더 넣는다. GitHub Actions의 키 줄은 지우지 않는다.
+2. 읽기만 되는 DB 계정을 만든다. 서버의 `~/santa-post/deploy`에서 `docker compose exec db psql -U santapost santapost`로 들어가 아래를 차례로 친다. 두 번째 줄에서 비밀번호를 물어본다.
+
+```sql
+CREATE ROLE viewer LOGIN;
+\password viewer
+GRANT pg_read_all_data TO viewer;
+```
+
+이 계정은 모든 표를 읽을 수 있고(나중에 생기는 표 포함) 고치기·지우기·표 만들기는 못 한다. DB 도구에서 실수로 값을 바꾸는 일을 막으려고 주 계정(`santapost`) 대신 쓴다. DB 볼륨을 지우고 새로 만들면 이 계정도 사라진다.
+
+DataGrip 설정 (PostgreSQL 데이터 소스):
+
+| 탭 | 항목 | 값 |
+|---|---|---|
+| SSH/SSL | Use SSH tunnel | 켠다 |
+| SSH/SSL | Host / Port / User | 서버 주소 / `22` / `deploy` |
+| SSH/SSL | 인증 | Key pair, 노트북의 개인 키(`~/.ssh/id_ed25519`) |
+| General | Host / Port | `localhost` / `5432` |
+| General | Database | `santapost` |
+| General | User / Password | `viewer` / 위에서 정한 비밀번호 |
+
+DB에는 편지 내용과 보낸 사람 이름(추리의 정답)이 그대로 있다.
+
 편지 횟수 제한이 제대로 걸리는지: 백엔드 로그에 "보낸 주소가 내부 주소"라는 경고가 보이면 Caddy가 보낸 사람 주소를 넘겨주지 못하는 것이고, 그동안은 제한 없이 받는다. 2026-12-14에 로컬 Docker에서 이 구성으로 띄워 Caddy를 거친 요청이 여섯 번째부터 429로 막히는 것을 확인했다.
 
 ## 모니터링
@@ -288,7 +318,7 @@ sh purge.sh
 
 ## 로컬에서 이 구성을 시험할 때
 
-80·443을 쓰지 않도록 포트를 바꾸고, 진짜 데이터와 섞이지 않게 프로젝트 이름을 따로 준다. `localhost`는 Caddy가 자체 인증서를 써서 브라우저가 경고를 띄운다.
+80·443을 쓰지 않도록 포트를 바꾸고, 진짜 데이터와 섞이지 않게 프로젝트 이름을 따로 준다. 이 컴퓨터의 5432를 다른 DB가 쓰고 있으면 `DB_PORT=15432`도 붙인다. `localhost`는 Caddy가 자체 인증서를 써서 브라우저가 경고를 띄운다.
 
 ```bash
 DOMAIN=localhost POSTGRES_PASSWORD=local-test HTTP_PORT=18088 HTTPS_PORT=18443 docker compose -p santapost-deploytest up -d --build
