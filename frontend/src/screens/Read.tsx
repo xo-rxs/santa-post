@@ -104,18 +104,27 @@ export default function Read() {
                   <NoteCard text={letter.note} width={342} />
                 </div>
               )}
-              <div className="col" style={{ gap: 8 }}>
-                <span className="jua" style={{ fontSize: 15, color: 'rgba(246,242,234,0.86)' }}>
-                  {stage === 'refog' ? '창문에 다시 김이 서렸어요 · 보낸 사람 힌트' : '보낸 사람이 남긴 힌트'}
-                </span>
-                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {hints.map((h, i) => (
-                    <li key={i} className="chip">
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {/* 힌트를 하나도 남기지 않은 편지(익명 편지 등)는 힌트 제목을 띄우지 않는다. 다시 김이 서린 것만 알린다. */}
+              {(hints.length > 0 || stage === 'refog') && (
+                <div className="col" style={{ gap: 8 }}>
+                  <span className="jua" style={{ fontSize: 15, color: 'rgba(246,242,234,0.86)' }}>
+                    {stage === 'refog'
+                      ? hints.length > 0
+                        ? '창문에 다시 김이 서렸어요 · 보낸 사람 힌트'
+                        : '창문에 다시 김이 서렸어요'
+                      : '보낸 사람이 남긴 힌트'}
+                  </span>
+                  {hints.length > 0 && (
+                    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {hints.map((h, i) => (
+                        <li key={i} className="chip">
+                          {h}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 10 }}>
                 {stage === 'refog' && (
                   <button type="button" className="btn btn-secondary" onClick={wipe} style={{ flex: 'none', width: 124, height: 56, gap: 6 }}>
